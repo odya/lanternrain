@@ -2,7 +2,7 @@
 
 **[Play Now — free on GitHub Pages](https://odya.github.io/lanternrain/)**
 
-A tiny raccoon, a sprawling park, and one long rainy night. Follow winding trails across nine connected districts, defeat increasingly dangerous hunters and pick up the trash they drop, discover ability evolutions, and survive as long as possible. Bosses drop coins that you can collect and spend on purely cosmetic character customisations.
+A tiny raccoon, a sprawling park, and one long rainy night. Explore wide forest meadows and winding trails across nine connected districts, defeat increasingly dangerous hunters and pick up the trash they drop, discover ability evolutions, and survive as long as possible. Bosses drop coins that you can collect and spend on purely cosmetic character customisations.
 
 ## Controls
 
@@ -19,9 +19,9 @@ A tiny raccoon, a sprawling park, and one long rainy night. Follow winding trail
 
 ## How to survive
 
-- Explore new districts in the scrolling world and watch your minimap.
+- Explore new districts in the scrolling world and watch your minimap. Six spirit glades (diamond markers) grant one-time blessings: a temporary fighting familiar, a moonstone shield and shockwave, or bonus speed and experience. Flowers and ferns are non-blocking decoration.
 - Defeat hunters to drop trash; collect the scraps for experience and a little health. There are no ambient scraps or passive cold damage.
-- Wave-one scouts can be defeated in a single claw hit. Later hunters scale their HP with wave, level and the offensive ability build at the time they spawn; bosses remain tougher. Every wave brings faster, more numerous hunters, including several boss types. Hunters are solid bodies that can surround or trap the raccoon. Use claws and boost strategically to clear an escape route. Trees, boulders, hedges, benches, logs and ponds also block movement. Decorative rain and lamps do not affect health.
+- Wave-one scouts can be defeated in a single claw hit. Later hunters scale their HP with wave, level and the offensive ability build at the time they spawn; bosses remain tougher. Every wave brings faster, more numerous hunters, including several boss types. Hunters are solid bodies that can surround or trap the raccoon. Use claws and boost strategically to clear an escape route. Scattered trees, boulders, hedges, logs and ponds block movement, but the wider meadows leave generous escape routes. Decorative rain and lamps do not affect health.
 - Level up to strengthen abilities. Some compatible combinations unlock powerful evolutions; the upgrade cards show their effects and requirements when available. The action freezes while you make your choice.
 - Static Paws (long-range lightning) and Bottle-cap Brigade (spinning projectiles) grow in damage and range with ranks. Rare turquoise vacuum cleaners drop from hunters, and bosses always drop one: walk over it to pull all scattered trash across the map to you.
 - Maxed-out abilities do not appear again. Bonus healing, experience and cosmetic coins fill otherwise empty upgrade slots.
@@ -40,8 +40,7 @@ The [original ChatGPT-hosted game](https://lantern-rain-han.leaflesssunbird8.cha
 
 ## Music credits
 
-- [Wonderful](https://www.scottbuckley.com.au/library/wonderful/) by Scott Buckley.
-- [Goliath](https://www.scottbuckley.com.au/library/goliath/) by Scott Buckley (excerpt).
-- Both tracks are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and level-adjusted for the game.
+- **Moonlit Forest** and **Mischief Chase** are original instrumental tracks generated for Lantern Rain and edited for looping. The game crossfades into the chase theme when a boss closes in.
+- The earlier tracks, Wonderful and Goliath by Scott Buckley ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), remain in the version history.
 
-The original on-screen credits are preserved. No additional license for the original game code or artwork is assumed by publishing the repository.
+The original game code and artwork are preserved in the repository history.

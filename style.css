@@ -115,3 +115,5 @@ header{min-height:42px}
 @media(max-width:600px){.wardrobe-open .home-top{grid-template-columns:1fr 94px;gap:6px}.wardrobe-open .home-character canvas{max-height:78px}.wardrobe-open .home-character span{font-size:10px}.wardrobe-open .eyebrow{display:none}.wardrobe-open h1{font-size:29px}.wardrobe-open .home-top p{font-size:11px}.wardrobe-open .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wardrobe-tabs button{font-size:11px;padding:6px 4px}.wardrobe-actions{position:sticky;bottom:0;z-index:1}.wardrobe-open .shop-item b{font-size:11px}}
 
 .wardrobe-open canvas{touch-action:pan-y}
+
+#gladeCount{color:#c9e8c4}.district-hud>div{gap:2px}.game-shell{border-color:#648b7e}.home-character canvas{background:radial-gradient(ellipse,#80b89026,transparent 72%)}
