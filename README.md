@@ -1,6 +1,8 @@
 # Lantern Rain
 
-**[Play Now — original free browser game](https://lantern-rain-han.leaflesssunbird8.chatgpt.site/)**
+**[Play Now — Lantern Rain on GitHub Pages](https://odya.github.io/lanternrain/)**
+
+[Original version (backup)](https://lantern-rain-han.leaflesssunbird8.chatgpt.site/)
 
 A cosy, endless rainy-neighbourhood survival game starring a little raccoon. Collect food scraps, avoid pest-control catchers and rain hazards, warm up on porches, and defeat bosses. Your best snack count is saved locally in your browser.
 
@@ -42,7 +44,7 @@ This is a self-contained static HTML, CSS and JavaScript game. No packages, buil
 
 Serve the repository root with a static file server, for example `python -m http.server 8000`, and open http://localhost:8000 in a browser.
 
-On GitHub Pages, select **Settings → Pages → Deploy from a branch → main → / (root) → Save**. All asset URLs are relative to this directory, so they also work at a repository subpath. Once Pages publishes, replace the Play Now link above with the verified Pages URL and keep the original site as a backup.
+On GitHub Pages, select **Settings → Pages → Deploy from a branch → main → / (root) → Save**. All asset URLs are relative to this directory, so they also work at a repository subpath. The Play Now link above points to the GitHub Pages deployment; the original site remains a backup.
 
 ## Music credits
 
