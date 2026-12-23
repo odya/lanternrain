@@ -2,7 +2,7 @@
 
 **[Play Now — free on GitHub Pages](https://odya.github.io/lanternrain/)**
 
-A tiny raccoon, a whole neighbourhood, and one long rainy night. Explore nine connected rainy districts in any direction, collect food scraps, fight increasingly dangerous catchers, discover secret ability evolutions, and survive as long as possible. Bosses drop coins that you can collect and spend on purely cosmetic outfits.
+A tiny raccoon, a sprawling park, and one long rainy night. Follow winding trails across nine connected districts, defeat increasingly dangerous hunters and pick up the trash they drop, discover secret ability evolutions, and survive as long as possible. Bosses drop coins that you can collect and spend on purely cosmetic outfits.
 
 ## Controls
 
@@ -20,12 +20,12 @@ A tiny raccoon, a whole neighbourhood, and one long rainy night. Explore nine co
 ## How to survive
 
 - Explore new districts in the scrolling world and watch your minimap.
-- Collect food scraps and defeat catchers for experience. Warm porches can turn off, so keep moving.
-- Every wave brings tougher, faster, more numerous hunters, including several boss types.
+- Defeat hunters to drop trash; collect the scraps for experience and a little health. There are no ambient scraps or passive cold damage.
+- Every wave brings tougher, faster, more numerous hunters, including several boss types. Hunters are solid bodies that can surround or trap the raccoon. Use claws and boost strategically to clear an escape route. Trees, boulders, hedges, benches, logs and ponds also block movement. Decorative rain and lamps do not affect health.
 - Level up to strengthen abilities. Some combinations unlock powerful surprise evolutions; recipes are deliberately hidden. The action freezes while you make your choice.
-- Maxed-out abilities do not appear again. Bonus food, warmth and cosmetic coins fill otherwise empty upgrade slots.
+- Maxed-out abilities do not appear again. Bonus healing, experience and cosmetic coins fill otherwise empty upgrade slots.
 - Collect dropped boss coins to unlock and equip new outfits in the Wardrobe. Clothes do not affect gameplay stats.
-- The leaderboard ranks your best ten runs using survival time, snacks, boss defeats and exploration. Coins, outfits, settings and scores are saved in your browser. The leaderboard is **local**, not shared between devices or players.
+- The leaderboard ranks your best ten runs using survival time, collected trash, boss defeats and exploration. Coins, outfits, settings and scores are saved in your browser. The leaderboard is **local**, not shared between devices or players.
 
 ## Development and hosting
 
