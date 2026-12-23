@@ -131,12 +131,13 @@ for(const slot of Object.keys(wardrobe)){const id=savedProfile.wardrobeEquipped?
 const profile={coins:Math.max(0,Math.floor(Number(savedProfile.coins)||0)),owned:[...new Set(['classic',...legacyOwned])],equipped:legacyEquipped,wardrobeOwned:[...unlocked],wardrobeEquipped:equipped,name:typeof savedProfile.name==='string'?savedProfile.name.slice(0,18):'Night scavenger',reducedMotion:!!savedProfile.reducedMotion};
 function wardrobeLook(selection=profile.wardrobeEquipped){return Object.fromEntries(Object.keys(wardrobe).map(slot=>[slot,findItem(slot,selection[slot])]))}
 let records=readStorage('lantern-rain-records-v1',[]);if(!Array.isArray(records))records=[];
+let vacuumDrops=[],vacuumFlash=0,vacuumTotal=0,vacuumChime=0;
 let coinDrops=[],runCoins=0,runRecorded=false,flashTimer=0,flashKind='',abilityTimer=0,regenTimer=0,luckTimer=0,orbitAngle=0,orbitHits=new Map(),bolts=[],novaRings=[],lastDistrict=-1;
 function saveProfile(){writeStorage('lantern-rain-profile-v1',profile)}
 function earnCoins(n){n=Math.max(0,Math.floor(n));profile.coins+=n;runCoins+=n;saveProfile();updateWallet()}
 function updateWallet(){$('coinCount').textContent=profile.coins;$('shopWallet').textContent=profile.coins+' ◈'}
 function announce(icon,name,description,kind='ABILITY UPGRADED'){
- $('flashIcon').textContent=icon;$('flashName').textContent=name;$('flashDesc').textContent=description;$('flashType').textContent=kind;$('upgradeFlash').hidden=false;flashTimer=kind==='SECRET EVOLUTION'?1.6:kind==='DISTRICT DISCOVERED'?2.2:1;flashKind=kind; if(kind==='SECRET EVOLUTION'){tone(659,.3,.08);tone(988,.5,.065,ac?ac.currentTime+.14:null)}
+ $('flashIcon').textContent=icon;$('flashName').textContent=name;$('flashDesc').textContent=description;$('flashType').textContent=kind;$('upgradeFlash').hidden=false;flashTimer=kind==='EVOLUTION UNLOCKED'?1.6:['DISTRICT DISCOVERED','HUNTER ALERT','HUNTER DOWN','POWER UP'].includes(kind)?2.2:1;flashKind=kind; if(kind==='EVOLUTION UNLOCKED'){tone(659,.3,.08);tone(988,.5,.065,ac?ac.currentTime+.14:null)}
 }
 function clearAnnouncement(){flashTimer=0;$('upgradeFlash').hidden=true}
 function discoverZone(){const id=zoneAt(player);if(id===lastDistrict)return;lastDistrict=id;currentZone=id;$('districtName').textContent=zones[id].name;if(!visited.has(id)){visited.add(id);$('districtCount').textContent=visited.size+' / '+zones.length+' explored';if(visited.size>1){announce('✧',zones[id].name,'New territory · exploration bonus added to your score','DISTRICT DISCOVERED')}}}
@@ -243,7 +244,7 @@ const vignette=makeLayer(VW,VH,()=>{let v=ctx.createRadialGradient(VW/2,VH/2,260
 function impactVignette(color){return makeLayer(VW,VH,()=>{const g=ctx.createRadialGradient(VW/2,VH/2,VH*.27,VW/2,VH/2,VW*.57);g.addColorStop(0,'transparent');g.addColorStop(.62,'transparent');g.addColorStop(1,color);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)})}
 const hunterHitVignette=impactVignette('#ef493caa');
 
-function drawBug(b,i){let pulse=.8+.2*Math.sin(backTime*3+i),fall=Math.max(0,1-(time-(b.born||0))/.32),y=b.y+Math.sin(backTime*2+i)*2-Math.sin(fall*Math.PI)*15;ctx.globalAlpha=pulse;ctx.drawImage(foodGlow,b.x-28,y-28);ctx.globalAlpha=1;ctx.drawImage(foodSprites[b.type],b.x-20,y-20)}
+function drawBug(b,i){let pulse=.8+.2*Math.sin(backTime*3+i),fall=b.vacuum?0:Math.max(0,1-(time-(b.born||0))/.32),y=b.y+Math.sin(backTime*2+i)*2-Math.sin(fall*Math.PI)*15;ctx.globalAlpha=pulse;ctx.drawImage(foodGlow,b.x-28,y-28);ctx.globalAlpha=1;ctx.drawImage(foodSprites[b.type],b.x-20,y-20)}
 const hunterDefs=[
  {name:'Street Scout',coat:'#739b9a',trim:'#365867',skin:'#d7a47d',pace:1,hp:38,damage:1,hat:'cap'},
  {name:'Quick Tracker',coat:'#c2785a',trim:'#733c3a',skin:'#b88d71',pace:1.36,hp:30,damage:.88,hat:'hood'},
@@ -274,6 +275,19 @@ function drawHunter(e,def,boss=false){
  ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#f2e1ba';ctx.fillText(Math.ceil(e.hp)+' HP',0,-55);if(e.stun>0){ctx.fillStyle='#e1efa4';ctx.fillText('✦',0,-64)}ctx.restore()
 }
 function drawCatcher(){if(catcher&&visible(catcher,160))drawHunter(catcher,bossDefs[catcher.kind||0],true)}
+function drawVacuums(){
+ for(const v of vacuumDrops){if(!visible(v))continue;ctx.save();ctx.translate(v.x,v.y+Math.sin(backTime*3)*3);
+  glow(0,0,35,'#8fffe078');ellipse(0,12,18,5,'#162b36a0');ellipse(0,0,20,20,'#69ceb32f');
+  ctx.strokeStyle='#84e7d2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();
+  ellipse(-3,1,11,10,'#287c81');ellipse(-3,-1,9,8,'#9af2d5');ellipse(-5,9,5,5,'#233c48');ellipse(-5,9,2.2,2.2,'#94c7ba');
+  line(-10,-6,-10,-12,'#f3e4b7',3);line(-10,-12,-2,-12,'#f3e4b7',3);
+  ctx.beginPath();ctx.moveTo(3,-6);ctx.bezierCurveTo(22,-11,18,8,10,9);ctx.strokeStyle='#244c55';ctx.lineWidth=3.2;ctx.stroke();
+  line(10,9,16,15,'#d4e4d8',3);line(13,15,21,15,'#8fffe0',4);
+  ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#d5ffed';ctx.fillText('VACUUM',0,-25);ctx.restore()
+ }
+ if(vacuumFlash>0){ctx.save();ctx.translate(player.x,player.y-10);ctx.strokeStyle='#97ffe0';ctx.lineWidth=2;ctx.globalAlpha=Math.min(1,vacuumFlash);const radius=48+Math.sin(time*12)*9;
+  if(!profile.reducedMotion)ctx.rotate(time*3);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,radius,i*Math.PI*2/3,i*Math.PI*2/3+1.25);ctx.stroke()}ctx.restore()}
+}
 function drawPower(){if(!power)return;const {x,y,type}=power,powerColors=['#f6ba7c','#98e4ed','#b8ed8f','#f6dc87'];ctx.save();ctx.translate(x,y+Math.sin(backTime*3)*3);ellipse(0,0,18,18,powerColors[type]+'33');ctx.strokeStyle=powerColors[type];ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=powerColors[type];ctx.fillText(['☕','⛨','ϟ','☁'][type],0,1);ctx.restore()}
 function drawDrops(){for(const d of drops){let p=d.age/d.delay;if(p<1){ctx.save();ctx.globalAlpha=.35+.45*p;ctx.strokeStyle=d.net?'#ffad83':'#a4d7ee';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(d.x,d.y,10+18*p,5+11*p,0,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.drawImage(dropGlow,d.x-26,d.y-26)}else{let a=d.age-d.delay;ellipse(d.x,d.y,26-4*a,12+7*a,'#a2d8ef55');ctx.strokeStyle='#bdeaff88';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(d.x,d.y,18+26*a,8+12*a,0,0,Math.PI*2);ctx.stroke()}}}
 function drawPatrol(e){drawHunter(e,hunterDefs[e.kind||0])}
@@ -296,7 +310,7 @@ function drawPlayer(){
  }
 }
 function draw(){
-    setCamera();ctx.save();ctx.translate(-camera.x,-camera.y);for(const z of zones)if(z.x<camera.x+VW&&z.x+ZW>camera.x&&z.y<camera.y+VH&&z.y+ZH>camera.y)ctx.drawImage(scenery[z.id],z.x,z.y);for(const o of obstacles)if(visible(o,160))drawObstacle(o);for(const l of lamps)if(visible(l,100))drawLamp(l);drawDrops();bugs.forEach((b,i)=>{if(visible(b))drawBug(b,i)});drawPower();for(const e of patrols)if(visible(e))drawPatrol(e);drawCatcher();drawCoins();if(defeatedSprite){ctx.globalAlpha=clamp(defeatedSprite.life,0,1);ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.fillStyle="#f9d88e";ctx.fillText("K.O.!",defeatedSprite.x,defeatedSprite.y-24-(1-defeatedSprite.life)*15);ctx.globalAlpha=1}
+    setCamera();ctx.save();ctx.translate(-camera.x,-camera.y);for(const z of zones)if(z.x<camera.x+VW&&z.x+ZW>camera.x&&z.y<camera.y+VH&&z.y+ZH>camera.y)ctx.drawImage(scenery[z.id],z.x,z.y);for(const o of obstacles)if(visible(o,160))drawObstacle(o);for(const l of lamps)if(visible(l,100))drawLamp(l);drawDrops();bugs.forEach((b,i)=>{if(visible(b))drawBug(b,i)});drawPower();drawVacuums();for(const e of patrols)if(visible(e))drawPatrol(e);drawCatcher();drawCoins();if(defeatedSprite){ctx.globalAlpha=clamp(defeatedSprite.life,0,1);ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.fillStyle="#f9d88e";ctx.fillText("K.O.!",defeatedSprite.x,defeatedSprite.y-24-(1-defeatedSprite.life)*15);ctx.globalAlpha=1}
     for(const p of puffs){ctx.globalAlpha=clamp(p.life*.95,0,1);const radius=p.size+Math.max(0,1-p.life)*7;ellipse(p.x,p.y,radius,radius*.78,'#b4d88e');ellipse(p.x-radius*.27,p.y-radius*.19,radius*.56,radius*.44,'#d4e8ab')}ctx.globalAlpha=1;
     if(shield>0){ctx.strokeStyle="#9de0efbb";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y-12,27,34,0,0,Math.PI*2);ctx.stroke()}drawPlayer();if(clawFlash>0){ctx.save();ctx.translate(player.x,player.y-12);if(clawAngle===null)ctx.scale(player.face,1);else ctx.rotate(clawAngle);ctx.strokeStyle="#ffe3a7";ctx.lineWidth=2.2;ctx.globalAlpha=clamp(clawFlash*6,0,1);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(17+i*4,-2+i*4,14,-1.0,1.15);ctx.stroke()}ctx.restore()}
     if(autoFlash>0){ctx.save();ctx.strokeStyle='#ffdf9e';ctx.globalAlpha=clamp(autoFlash*5,0,1);ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y-6,autoRange(),0,Math.PI*2);ctx.stroke();ctx.restore()}
@@ -320,7 +334,7 @@ function burst(x,y,col){for(let i=0;i<13;i++){particles.push({x,y,vx:rand(-75,75
 let hudCache={count:-1,health:-1,best:-1,progress:''};const warmthBar=$('warmBar'), warmthNum=$('warmNum'), warmthMeter=document.querySelector('.bar'), countEl=$('count'), bestEl=$('best');
 function updateHUD(){const rounded=Math.round(health);if(count!==hudCache.count){countEl.textContent=count;hudCache.count=count}if(rounded!==hudCache.health){warmthNum.textContent=rounded+'%';warmthBar.style.transform='scaleX('+rounded/100+')';warmthMeter.setAttribute('aria-valuenow',rounded);warmthMeter.classList.toggle('low-health',rounded<35);$('warmState').textContent=rounded<25?'Low health':'Health';hudCache.health=rounded}if(best!==hudCache.best){bestEl.textContent=best;hudCache.best=best}
 const elapsed=Math.floor(time),stamp=level+'|'+xp+'|'+xpGoal+'|'+wave+'|'+elapsed;if(stamp!==hudCache.progress){hudCache.progress=stamp;$('levelText').textContent='LV '+level;$('waveText').textContent='Wave '+wave+' · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');$('xpText').textContent=Math.min(xp,xpGoal)+' / '+xpGoal;$('xpFill').style.transform='scaleX('+clamp(xp/xpGoal,0,1)+')';$('xpMeter').setAttribute('aria-valuemax',xpGoal);$('xpMeter').setAttribute('aria-valuenow',Math.min(xp,xpGoal))}}
-function initialize(){coinDrops=[];runCoins=0;runRecorded=false;flashTimer=0;$('upgradeFlash').hidden=true;abilityTimer=0;regenTimer=0;orbitAngle=0;orbitHits.clear();bolts=[];novaRings=[];patrols=[];level=1;xp=0;xpGoal=6;patrolTimer=1.1;autoTimer=0;autoFlash=0;nextBossTime=35;upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0};levelChoices=[];selectedUpgrade=0;evolutions.clear();stormFlash=0;tornadoTimer=0;updateEvolutionHUD();wave=1;lastWave=0;damageFlash=0;damagePop=null;hitReact=0;hitCue=0;hitType='hunter';clearHitCue();$('upgradeOverlay').hidden=true;count=0;health=100;time=0;lastHit=-10;boostCooldown=0;boosting=0;puffs=[];catcher=null;power=null;shield=0;turbo=0; caughtCooldown=0;bossKills=0;nextBossAt=12;clawCooldown=0;clawFlash=0;boostSerial=0;defeatedSprite=null;updateBossUI();updateAttackUI();$('powerStatus').textContent='';lastMoveX=1;lastMoveY=0;player.x=600;player.y=425;player.walk=0;drops=[];bugs=[];particles=[];target=null;setCamera();visited.clear();lastDistrict=-1;discoverZone();updateHUD()}
+function initialize(){vacuumDrops=[];vacuumFlash=0;vacuumTotal=0;vacuumChime=0;coinDrops=[];runCoins=0;runRecorded=false;flashTimer=0;$('upgradeFlash').hidden=true;abilityTimer=0;regenTimer=0;orbitAngle=0;orbitHits.clear();bolts=[];novaRings=[];patrols=[];level=1;xp=0;xpGoal=6;patrolTimer=1.1;autoTimer=0;autoFlash=0;nextBossTime=35;upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0};levelChoices=[];selectedUpgrade=0;evolutions.clear();stormFlash=0;tornadoTimer=0;updateEvolutionHUD();wave=1;lastWave=0;damageFlash=0;damagePop=null;hitReact=0;hitCue=0;hitType='hunter';clearHitCue();$('upgradeOverlay').hidden=true;count=0;health=100;time=0;lastHit=-10;boostCooldown=0;boosting=0;puffs=[];catcher=null;power=null;shield=0;turbo=0; caughtCooldown=0;bossKills=0;nextBossAt=12;clawCooldown=0;clawFlash=0;boostSerial=0;defeatedSprite=null;updateBossUI();updateAttackUI();$('powerStatus').textContent='';lastMoveX=1;lastMoveY=0;player.x=600;player.y=425;player.walk=0;drops=[];bugs=[];particles=[];target=null;setCamera();visited.clear();lastDistrict=-1;discoverZone();updateHUD()}
 function startGame(){if(state==='playing'||state==='paused')recordRun();showHome('play');initialize();keys.clear();state='playing';for(let i=0;i<3;i++)spawnPatrol(250,420);$('overlay').classList.add('hidden');$('pause').disabled=false;$('reset').disabled=false;$('pause').innerHTML='Ⅱ <span>Pause</span>';canvas.focus();startAudio();updateBoostUI();msg('Defeat hunters, collect their trash, and use claws to escape crowds!');updateAttackUI()}
 function overlay(title,description,button,help){clearAnnouncement();$('overlayTitle').innerHTML=title;$('overlayText').textContent=description;$('start').innerHTML=button+' <span>✦</span>';$('startHelp').textContent=help;$('overlay').classList.remove('hidden')}
 function finish(){clearHitCue();recordRun();showHome('play');state='lost';updateBoostUI();updateAttackUI();if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}updateHUD();$('pause').disabled=true;overlay('Cornered<br><em>at last</em>','You reached level '+level+', survived '+Math.floor(time)+'s and collected '+count+' pieces of trash. Beat your high score!','Play again','Your best: '+best+' trash');tone(220,.45,.11)}
@@ -331,7 +345,7 @@ let lastBoostLabel='',lastBoostReady=null,lastBoostCharge=-1;
 function updateBoostUI(){const ready=boostCooldown<=0&&state==='playing',label=boostCooldown>0?boostCooldown.toFixed(1)+'s cooldown':'Space · Ready';if(label!==lastBoostLabel){lastBoostLabel=label;boostStatus.textContent=label}if(ready!==lastBoostReady){boostButton.setAttribute('aria-disabled',String(!ready));lastBoostReady=ready}const charge=Math.round((1-boostCooldown/boostDelay())*100);if(charge!==lastBoostCharge){boostButton.style.setProperty('--charge',charge+'%');lastBoostCharge=charge}}
 function makePuff(){for(let i=0;i<3;i++){puffs.push({x:player.x-boostX*14+rand(-4,4),y:player.y-boostY*10+rand(-3,4),vx:-boostX*rand(30,65)+rand(-20,20),vy:-boostY*rand(30,65)-rand(10,25),size:rand(4,8)*(evolutions.has("storm")?1.7:1),life:rand(.55,.9)*(evolutions.has("storm")?1.8:1),serial:boostSerial})}if(puffs.length>34)puffs.splice(0,puffs.length-34)}
 function fartSound(){if(!ac||!master)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),filter=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(118,t);o.frequency.exponentialRampToValueAtTime(49,t+.23);filter.type='lowpass';filter.frequency.value=420;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+.26);o.connect(filter).connect(g).connect(master);o.start(t);o.stop(t+.28)}
-function activateBoost(){if(state!=='playing'||boostCooldown>0)return;let x=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),y=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(!x&&!y&&target){x=target.x-player.x;y=target.y-player.y}if(!x&&!y){x=lastMoveX;y=lastMoveY}const len=Math.hypot(x,y)||1;boostX=x/len;boostY=y/len;target=null;boosting=BOOST_TIME;boostCooldown=boostDelay();boostSerial++;puffTimer=0;makePuff();if(evolutions.has('meteor')){novaRings.push({x:player.x,y:player.y,r:180,life:.65,max:.65,color:'#ffb07b'});for(const e of nearbyEnemies(180))hitEnemy(e,55+upgrades.orbit*10,1.1)}startAudio();fartSound();if(evolutions.has('storm')){stormFlash=.45;for(const e of [...patrols])if(dist(player,e)<112)hitPatrol(e,36+upgrades.stink*9,1.3);if(catcher&&dist(player,catcher)<112)hitCatcher(36+upgrades.stink*9,1.1);msg('Stinkstorm!')}else msg('Prrrt! Fart boost!');updateBoostUI()}
+function activateBoost(){if(state!=='playing'||boostCooldown>0)return;let x=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),y=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(!x&&!y&&target){x=target.x-player.x;y=target.y-player.y}if(!x&&!y){x=lastMoveX;y=lastMoveY}const len=Math.hypot(x,y)||1;boostX=x/len;boostY=y/len;target=null;boosting=BOOST_TIME;boostCooldown=boostDelay();boostSerial++;puffTimer=0;makePuff();if(evolutions.has('meteor')){novaRings.push({x:player.x,y:player.y,r:195,life:.65,max:.65,color:'#ffb07b'});for(const e of nearbyEnemies(195))hitEnemy(e,80+upgrades.orbit*15,1.1)}startAudio();fartSound();if(evolutions.has('storm')){stormFlash=.45;for(const e of [...patrols])if(dist(player,e)<125)hitPatrol(e,52+upgrades.stink*12,1.3);if(catcher&&dist(player,catcher)<125)hitCatcher(52+upgrades.stink*12,1.1);msg('Stinkstorm!')}else msg('Prrrt! Fart boost!');updateBoostUI()}
 boostButton.addEventListener('click',()=>{activateBoost();if(state==='playing')canvas.focus()});
 const bossHud=$('bossHud'),bossMeter=$('bossMeter'),bossFill=$('bossFill'),bossHP=$('bossHP'),bossName=$('bossName'),bossDefeats=$('bossDefeats'),attackButton=$('attack'),attackStatus=$('attackStatus');let lastBossHP='',lastAttackLabel='',lastAttackReady=null;
 function updateBossUI(){bossHud.hidden=!catcher;if(!catcher){lastBossHP='';return}const label=catcher.hp+' / '+catcher.maxHp;if(label!==lastBossHP){lastBossHP=label;bossHP.textContent=label;bossFill.style.transform='scaleX('+catcher.hp/catcher.maxHp+')';bossMeter.setAttribute('aria-valuemax',catcher.maxHp);bossMeter.setAttribute('aria-valuenow',catcher.hp);bossName.textContent=(bossDefs[catcher.kind||0].name).toUpperCase();bossDefeats.textContent='Defeated: '+bossKills}}
@@ -339,6 +353,14 @@ function updateAttackUI(){const ready=clawCooldown<=0&&state==='playing',label=c
 // Health scaling uses the offensive build at spawn, not accumulated overkill or damage taken.
 function clawDamage(auto=false){return (auto?50+upgrades.claws*10:65+upgrades.claws*12)+(evolutions.has('whirl')?18:0)}
 function boostDamage(){return 52+upgrades.stink*12}
+function sparkDamage(rank=upgrades.spark,evolved=evolutions.has('thunder')){return 32+20*rank+(evolved?36:0)}
+function sparkInterval(rank=upgrades.spark,evolved=evolutions.has('thunder')){return Math.max(.65,(1.7-.17*rank)*(evolved?.8:1))}
+function sparkRange(rank=upgrades.spark,evolved=evolutions.has('thunder')){return 320+24*rank+(evolved?90:0)}
+function sparkTargets(rank=upgrades.spark,evolved=evolutions.has('thunder')){return evolved?6:1+Math.floor((rank-1)/2)}
+function orbitDamage(rank=upgrades.orbit,evolved=evolutions.has('shatter')){return 24+12*rank+(evolved?18:0)}
+function orbitRadius(i,rank=upgrades.orbit,evolved=evolutions.has('shatter')){return 74+8*rank+(evolved&&i%2?42:0)}
+function orbitCount(rank=upgrades.orbit,evolved=evolutions.has('shatter')){return 2+Math.floor(rank/2)+(evolved?3:0)}
+function magnetRange(){return 27+Math.min(105,upgrades.magnet*15)}
 function offensivePower(){return clawDamage(false)+upgrades.stink*5+upgrades.spark*5+upgrades.orbit*5+(evolutions.has('thunder')?18:0)+(evolutions.has('shatter')?18:0)+(evolutions.has('meteor')?16:0)+(evolutions.has('storm')?15:0)+(evolutions.has('tornado')?12:0)}
 function scaledHunterHP(def,w=wave,l=level,power=offensivePower()){
  if(w===1)return Math.min(clawDamage(true),Math.round(44+Math.max(0,power-65)*.18));
@@ -349,7 +371,7 @@ function scaledBossHP(def,w=wave,l=level,k=bossKills,power=offensivePower()){
  return Math.round(def.hp*(1+.11*Math.max(0,w-1))+40*k+5*(l-1)+Math.max(0,power-65)*1.1);
 }
 function spawnCatcher(){const kind=bossKills%bossDefs.length,def=bossDefs[kind],p=freeSpawn(460,650,360,28);if(!p)return;const maxHp=scaledBossHP(def);catcher={...p,kind,face:1,stun:0,hp:maxHp,maxHp,lastBoost:0,pace:def.pace};updateBossUI();announce('⚠',def.name,'Boss approaching · '+maxHp+' HP','HUNTER ALERT');tone(196,.35,.08)}
-function hitCatcher(amount,stun){if(!catcher)return;catcher.hp=Math.max(0,catcher.hp-amount);catcher.stun=Math.max(catcher.stun,stun);burst(catcher.x,catcher.y-21,'#f8d39a');tone(155,.14,.065);if(catcher.hp<=0){defeatedSprite={x:catcher.x,y:catcher.y,life:1.5};const reward=6+Math.min(10,bossKills*2);for(let i=0;i<reward;i++)coinDrops.push({...dropPosition(catcher,54),value:1});dropTrash(catcher,7);dropPower(catcher,true);bossKills++;catcher=null;nextBossAt=count+18;nextBossTime=time+Math.max(20,43-wave*1.3);boostCooldown=0;announce('◈','Boss defeated!','Collect fallen trash and '+reward+' cosmetic coins.','HUNTER DOWN');if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}burst(player.x,player.y,'#d9f69e');tone(523,.36,.09);tone(784,.35,.06,ac?ac.currentTime+.15:null);updateHUD()}else msg('Boss hit! −'+amount+' HP');updateBossUI()}
+function hitCatcher(amount,stun){if(!catcher)return;catcher.hp=Math.max(0,catcher.hp-amount);catcher.stun=Math.max(catcher.stun,stun);burst(catcher.x,catcher.y-21,'#f8d39a');tone(155,.14,.065);if(catcher.hp<=0){defeatedSprite={x:catcher.x,y:catcher.y,life:1.5};const reward=6+Math.min(10,bossKills*2);for(let i=0;i<reward;i++)coinDrops.push({...dropPosition(catcher,54),value:1});dropTrash(catcher,7);dropPower(catcher,true);dropVacuum(catcher,true);bossKills++;catcher=null;nextBossAt=count+18;nextBossTime=time+Math.max(20,43-wave*1.3);boostCooldown=0;announce('◈','Boss defeated!','Collect fallen trash and '+reward+' cosmetic coins.','HUNTER DOWN');if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}burst(player.x,player.y,'#d9f69e');tone(523,.36,.09);tone(784,.35,.06,ac?ac.currentTime+.15:null);updateHUD()}else msg('Boss hit! −'+amount+' HP');updateBossUI()}
 function knockback(e,push){const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy)||1;moveBody(e,dx/d*push,dy/d*push)}
 function autoRange(){return 62+Math.min(54,upgrades.claws*8)+(evolutions.has("whirl")?38:0)}
 function claw(auto=false,aim=null){if(state!=='playing'||(!auto&&clawCooldown>0))return;const range=auto?autoRange():autoRange()+10;let targets=patrols.filter(e=>dist(player,e)<range);if(catcher&&dist(player,catcher)<range)targets.push(catcher);if(aim!==null)targets=targets.filter(e=>dist(player,e)<30||Math.abs(Math.atan2(Math.sin(Math.atan2(e.y-player.y,e.x-player.x)-aim),Math.cos(Math.atan2(e.y-player.y,e.x-player.x)-aim)))<1.2);targets.sort((a,b)=>dist(player,a)-dist(player,b));if(auto&&!targets.length)return;if(!auto)clawCooldown=.55;clawFlash=.2;clawAngle=aim;if(aim!==null)player.face=Math.cos(aim)>=0?1:-1;if(auto)autoFlash=.2;else autoTimer=Math.max(autoTimer,.4);const whirl=evolutions.has("whirl"),amount=clawDamage(auto);for(const enemy of targets.slice(0,whirl?targets.length:auto?Math.min(5,2+upgrades.claws):4)){if(enemy.x!==player.x)player.face=enemy.x>player.x?1:-1;if(!auto)knockback(enemy,enemy===catcher?10:32);if(enemy===catcher)hitCatcher(amount,auto?.12:.28);else hitPatrol(enemy,amount,.15)}if(!targets.length)tone(260,.08,.035);updateAttackUI()}
@@ -359,28 +381,34 @@ const upgradeDefs=[
 {id:'stink',name:'Extra stinky',description:'Fart clouds deal +12 damage per rank and boost recharges faster.',icon:'☁'},
 {id:'speed',name:'Quick paws',description:'Run 8% faster with each upgrade.',icon:'ϟ'},
 {id:'coat',name:'Reinforced raincoat',description:'Take 7% less damage per rank.',icon:'♨'},
-{id:'magnet',name:'Snack sense',description:'Collect scraps from farther away.',icon:'🍕'},
-{id:'spark',name:'Static paws',description:'Zap a nearby catcher every few seconds.',icon:'ϟ'},
-{id:'orbit',name:'Bottle-cap brigade',description:'Orbiting bottle caps damage passing hunters.',icon:'◉'},
-{id:'regen',name:'Pocket lantern',description:'Regenerate health every few seconds.',icon:'♨'},
-{id:'luck',name:'Dumpster luck',description:'Some trash grants bonus experience and health.',icon:'✧'}];
+{id:'magnet',name:'Snack sense',description:'Collect scraps from much farther away; nearby trash drifts toward you.',icon:'🍕'},
+{id:'spark',name:'Static paws',description:'Long-range lightning grows stronger and targets more hunters as it ranks up.',icon:'ϟ'},
+{id:'orbit',name:'Bottle-cap brigade',description:'Heavy spinning bottle caps deal damage farther from you as they rank up.',icon:'◉'},
+{id:'regen',name:'Pocket lantern',description:'Restore extra health every few seconds; higher ranks heal more often.',icon:'♨'},
+{id:'luck',name:'Dumpster luck',description:'Each rank adds a 12% chance for extra experience and health from trash.',icon:'✧'}];
 const caps={claws:7,stink:6,speed:6,coat:5,magnet:7,spark:5,orbit:5,regen:5,luck:5};
 const evolutionDefs=[
 {id:'storm',name:'Stinkstorm',icon:'☄',minLevel:6,requires:{stink:3,claws:2},description:'Fart boosts erupt in a damaging shockwave and leave larger, lingering clouds.'},
 {id:'whirl',name:'Whisker Whirl',icon:'✺',minLevel:6,requires:{claws:3,speed:2},description:'Claws spin through every nearby enemy with greater reach, damage and attack speed.'},
-{id:'tornado',name:'Trash Tornado',icon:'◉',minLevel:6,requires:{magnet:3,speed:2},description:'Pull scraps toward you and unleash a stunning debris burst every 3 seconds.'},
+{id:'tornado',name:'Trash Tornado',icon:'◉',minLevel:6,requires:{magnet:3,speed:2},description:'Pull scraps toward you and launch a stunning debris burst every 2.6 seconds.'},
 {id:'stormcoat',name:'Scrap Armor',icon:'⛨',minLevel:6,requires:{coat:3,magnet:2},description:'Trash restores extra health and hunter attacks deal less damage.'},
-{id:'thunder',name:'Tempest Crown',icon:'ϟ',minLevel:7,requires:{spark:3,claws:2},description:'Golden chain lightning jumps through crowds and stuns them.'},
-{id:'meteor',name:'Trash Meteor',icon:'☄',minLevel:7,requires:{orbit:3,stink:2},description:'Bottle caps explode into a stunning ring when you boost.'},
+{id:'thunder',name:'Tempest Crown',icon:'ϟ',minLevel:7,requires:{spark:3,claws:2},description:'Golden chain lightning hits up to six hunters for +36 damage, with longer range and faster attacks.'},
+{id:'meteor',name:'Trash Meteor',icon:'☄',minLevel:7,requires:{orbit:3,stink:2},description:'Boosts explode into a large stunning ring, dealing 80 + 15 damage per bottle-cap rank.'},
 {id:'firelight',name:'Lantern Heart',icon:'♨',minLevel:7,requires:{regen:3,coat:2},description:'Your pocket lantern pulses health and grants brief invulnerability.'},
-{id:'shatter',name:'Moonblade Carousel',icon:'◉',minLevel:7,requires:{orbit:3,speed:2},description:'A second ring of sparkling blades circles you at high speed.'},
+{id:'shatter',name:'Moonblade Carousel',icon:'◉',minLevel:7,requires:{orbit:3,speed:2},description:'Three extra blades spin in two wider rings, hit faster and deal +18 damage.'},
 {id:'feast',name:'Midnight Feast',icon:'✧',minLevel:7,requires:{luck:3,magnet:2},description:'Every scrap restores health and grants extra experience.'}
 ];
 const rankMet=u=>Object.entries(u.requires).every(([id,rank])=>upgrades[id]>=rank);
 const readyEvolution=u=>!evolutions.has(u.id)&&level>=u.minLevel&&rankMet(u);
 const rankText=u=>Object.entries(u.requires).map(([id,rank])=>upgradeDefs.find(d=>d.id===id).name+' '+Math.min(upgrades[id],rank)+'/'+rank).join(' + ');
-function updateEvolutionHUD(){const el=$('evolutionStatus');el.replaceChildren();const active=upgradeDefs.filter(u=>upgrades[u.id]>0);for(const u of active){const badge=document.createElement('span');badge.className='ability-badge';badge.textContent=u.icon+' '+upgrades[u.id]+'/'+caps[u.id];badge.setAttribute('aria-label',u.name+' rank '+upgrades[u.id]);el.append(badge)}for(const u of evolutionDefs.filter(u=>evolutions.has(u.id))){const badge=document.createElement('span');badge.className='ability-badge evolved';badge.textContent=u.icon+' '+u.name;el.append(badge)}el.hidden=active.length===0&&evolutions.size===0}
-function upgradeDisplayName(u){return u.requires?'Unknown evolution':u.name}
+function updateEvolutionHUD(){const el=$('evolutionStatus');el.replaceChildren();const active=upgradeDefs.filter(u=>upgrades[u.id]>0);for(const u of active){const badge=document.createElement('span');badge.className='ability-badge';badge.textContent=u.icon+' '+upgrades[u.id]+'/'+caps[u.id];badge.setAttribute('aria-label',u.name+' rank '+upgrades[u.id]);badge.title=u.name+' · '+upgradeDescription(u,upgrades[u.id]);el.append(badge)}for(const u of evolutionDefs.filter(u=>evolutions.has(u.id))){const badge=document.createElement('span');badge.className='ability-badge evolved';badge.textContent=u.icon+' '+u.name;badge.title=u.description;el.append(badge)}el.hidden=active.length===0&&evolutions.size===0}
+function upgradeDisplayName(u){return u.name}
+function upgradeDescription(u,rank=(upgrades[u.id]||0)+1){
+ if(u.id==='spark'&&!u.requires)return sparkDamage(rank)+' damage every '+sparkInterval(rank).toFixed(2)+'s · '+sparkRange(rank)+' range · '+sparkTargets(rank)+' target'+(sparkTargets(rank)>1?'s':'');
+ if(u.id==='orbit'&&!u.requires)return orbitCount(rank)+' orbiting caps · '+orbitDamage(rank)+' damage per hit · '+orbitRadius(0,rank)+' radius';
+ if(u.id==='regen'&&!u.requires)return (4+rank*2.5).toFixed(1)+' health every '+Math.max(3.4,6.5-rank*.55).toFixed(1)+'s.';
+ return u.description;
+}
 let lastUpgradeNavAt=-Infinity;
 function selectUpgrade(i,focus=true){
  if(state!=='upgrade'||!levelChoices.length)return;
@@ -425,7 +453,7 @@ function showUpgrade(){
  const rewards=[{id:'heal',name:'First-aid snack',description:'Restore 35 health immediately.',icon:'♥'},{id:'food',name:'Recovery break',description:'Restore 20 health and gain 5 XP.',icon:'🍕'},{id:'coins',name:'Coin purse',description:'Gain 8 cosmetic coins.',icon:'◈'}];
  for(const reward of rewards)if(levelChoices.length<3)levelChoices.push(reward);
  $('upgradeTitle').textContent='Level '+level+'!';
- for(let i=0;i<3;i++){const u=levelChoices[i],card=$('upgrade'+i);card.hidden=!u;if(!u)continue;card.classList.toggle('is-evolution',!!u.requires);$('upgradeIcon'+i).textContent=u.requires?'?':u.icon;$('upgradeName'+i).textContent=upgradeDisplayName(u);$('upgradeDesc'+i).textContent=u.requires?'A mysterious new power awaits you.':u.description;$('upgradeRank'+i).textContent=u.requires?'✦ Secret evolution':caps[u.id]?'Rank '+(upgrades[u.id]+1)+' / '+caps[u.id]:'Reward'}
+ for(let i=0;i<3;i++){const u=levelChoices[i],card=$('upgrade'+i);card.hidden=!u;if(!u)continue;card.classList.toggle('is-evolution',!!u.requires);$('upgradeIcon'+i).textContent=u.icon;$('upgradeName'+i).textContent=upgradeDisplayName(u);$('upgradeDesc'+i).textContent=upgradeDescription(u);card.title=u.name+' — '+upgradeDescription(u);$('upgradeRank'+i).textContent=u.requires?'✦ Evolution · '+rankText(u):caps[u.id]?'Rank '+(upgrades[u.id]+1)+' / '+caps[u.id]:'Reward'}
  $('upgradeOverlay').hidden=false;lastUpgradeNavAt=-Infinity;selectUpgrade(0);updateHUD();updateBoostUI();updateAttackUI();tone(784,.35,.09)
 }
 function chooseUpgrade(i=selectedUpgrade){
@@ -435,7 +463,7 @@ function chooseUpgrade(i=selectedUpgrade){
  else if(u.id==='heal')health=clamp(health+35,0,100);else if(u.id==='food'){health=clamp(health+20,0,100);gainXP(5)}else if(u.id==='coins')earnCoins(8);
  else upgrades[u.id]=Math.min(caps[u.id],upgrades[u.id]+1);
  $('upgradeOverlay').hidden=true;state='playing';$('homeBtn').disabled=false;$('pause').disabled=false;$('reset').disabled=false;keys.clear();target=null;prev=0;canvas.focus();
- updateEvolutionHUD();announce(u.icon,u.name,u.requires?u.description:caps[u.id]?'Rank '+upgrades[u.id]+' / '+caps[u.id]+' · '+u.description:u.description,u.requires?'SECRET EVOLUTION':caps[u.id]?'ABILITY UPGRADED':'BONUS REWARD');if(u.requires){novaRings.push({x:player.x,y:player.y,r:155,life:1,max:1,color:'#fbd578'});burst(player.x,player.y,'#ffe5a6')}updateBoostUI();updateAttackUI();updateHUD()
+ updateEvolutionHUD();announce(u.icon,u.name,u.requires?u.description:caps[u.id]?'Rank '+upgrades[u.id]+' / '+caps[u.id]+' · '+upgradeDescription(u,upgrades[u.id]):u.description,u.requires?'EVOLUTION UNLOCKED':caps[u.id]?'ABILITY UPGRADED':'BONUS REWARD');if(u.requires){novaRings.push({x:player.x,y:player.y,r:155,life:1,max:1,color:'#fbd578'});burst(player.x,player.y,'#ffe5a6')}updateBoostUI();updateAttackUI();updateHUD()
 }
 for(let i=0;i<3;i++)$('upgrade'+i).addEventListener('click',()=>selectUpgrade(i));
 $('upgradeConfirm').addEventListener('click',()=>chooseUpgrade());
@@ -444,7 +472,7 @@ function spawnPatrol(min=380,max=700){
  const r=kind===2?22:19,p=freeSpawn(min,max,Math.max(190,min-80),r);if(!p)return;
  const def=hunterDefs[kind],maxHp=scaledHunterHP(def);patrols.push({...p,kind,hp:maxHp,maxHp,stun:0,lastBoost:0,pace:rand(.93,1.08),netTimer:rand(2,5),turn:Math.random()<.5?-1:1,detour:0})
 }
-function hitPatrol(e,damage,stun){if(!patrols.includes(e))return;e.hp-=damage;e.stun=Math.max(e.stun,stun);if(e.hp<=0){patrols.splice(patrols.indexOf(e),1);dropTrash(e,e.kind===2?4:2);dropPower(e);burst(e.x,e.y,'#d2e89e');tone(392,.13,.035)}}
+function hitPatrol(e,damage,stun){if(!patrols.includes(e))return;e.hp-=damage;e.stun=Math.max(e.stun,stun);if(e.hp<=0){patrols.splice(patrols.indexOf(e),1);dropTrash(e,e.kind===2?4:2);dropPower(e);dropVacuum(e);burst(e.x,e.y,'#d2e89e');tone(392,.13,.035)}}
 function chaseStep(e,dt,spd){
  const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1,range=bodyRadius(e)+bodyRadius(player);
  if(d<=range+1.2)return d;
@@ -489,6 +517,23 @@ if(!catcher&&(count>=nextBossAt||time>=nextBossTime))spawnCatcher()
 }
 attackButton.addEventListener('click',()=>{claw();if(state==='playing')canvas.focus()});
 
+// Rare hunter loot; bosses always drop a vacuum in addition to their usual rewards.
+function dropVacuum(e,boss=false){
+ if(!boss&&(vacuumDrops.length||Math.random()>=.04))return;
+ vacuumDrops.push(dropPosition(e,58));if(vacuumDrops.length>4)vacuumDrops.shift();miniStamp='';
+}
+function activateVacuum(){
+ vacuumFlash=1.8;vacuumTotal=0;vacuumChime=0;
+ for(const b of bugs){const d=dist(b,player);b.vacuum={x:b.x,y:b.y,age:0,duration:.38+Math.min(.82,d/2300)}}
+ announce('✧','Trash vacuum!','All scattered trash is flying to you.','POWER UP');
+ msg(bugs.length?'Vacuuming '+bugs.length+' scraps!':'Vacuum activated · no loose trash');tone(420,.16,.055);tone(720,.3,.065,ac?ac.currentTime+.12:null);
+}
+// Airborne scraps ignore terrain, but only the vacuum moves scraps from outside the normal pickup radius.
+function updateVacuum(dt){
+ vacuumFlash=Math.max(0,vacuumFlash-dt);vacuumChime=Math.max(0,vacuumChime-dt);
+ for(let i=vacuumDrops.length-1;i>=0;i--)if(dist(vacuumDrops[i],player)<31){vacuumDrops.splice(i,1);miniStamp='';activateVacuum()}
+ for(const b of bugs)if(b.vacuum){const v=b.vacuum;v.age=Math.min(v.duration,v.age+dt);const t=v.age/v.duration,k=t*t*(3-2*t);b.x=v.x+(player.x-v.x)*k;b.y=v.y+(player.y-v.y)*k}
+}
 function dropPower(e,boss=false){if(power&&dist(power,player)>900)power=null;if(power||(!boss&&Math.random()>.16))return;power={...dropPosition(e,48),type:Math.floor(rand(0,4))}}
 function updatePowerAndCatcher(dt){shield=Math.max(0,shield-dt);turbo=Math.max(0,turbo-dt);caughtCooldown=Math.max(0,caughtCooldown-dt);
  if(power&&dist(player,power)<29){const type=power.type;power=null;if(type===0){health=clamp(health+32,0,100);msg('Hot cocoa! +32 health')}else if(type===1){shield=8;msg('Bubble shield! 8 seconds of protection')}else if(type===2){turbo=7;msg('Sugar rush! Extra speed for 7 seconds')}else{boostCooldown=0;msg('Stinky cheese! Fart boost recharged')}burst(player.x,player.y-10,'#d0f0a4');tone(880,.28,.09)}
@@ -500,16 +545,27 @@ function updatePowerAndCatcher(dt){shield=Math.max(0,shield-dt);turbo=Math.max(0
 function hitEnemy(e,damage,stun=.1){if(e===catcher)hitCatcher(damage,stun);else hitPatrol(e,damage,stun)}
 function nearbyEnemies(range){return [...patrols,...(catcher?[catcher]:[])].filter(e=>dist(e,player)<range).sort((a,b)=>dist(a,player)-dist(b,player))}
 function updateMagic(dt){
- abilityTimer-=dt;regenTimer-=dt;orbitAngle+=dt*(evolutions.has('shatter')?3.9:2.5);
- if(upgrades.spark&&abilityTimer<=0){abilityTimer=Math.max(.65,2.5-upgrades.spark*.24);const targets=nearbyEnemies(240+upgrades.spark*15);let from={x:player.x,y:player.y};const amount=12+upgrades.spark*8;for(const e of targets.slice(0,evolutions.has('thunder')?5:1)){bolts.push({a:{...from},b:{x:e.x,y:e.y},life:.23,color:evolutions.has('thunder')?'#ffdd7d':'#97e3ed'});hitEnemy(e,amount+(evolutions.has('thunder')?20:0),evolutions.has('thunder')?.8:.25);from=e}}
- if(upgrades.orbit){const number=2+Math.floor(upgrades.orbit/2)+(evolutions.has('shatter')?3:0);for(const e of nearbyEnemies(145)){const last=orbitHits.get(e)||-100;if(time-last<.45)continue;for(let i=0;i<number;i++){const a=orbitAngle+i*Math.PI*2/number,rad=(evolutions.has('shatter')&&i%2)?108:70;const p={x:player.x+Math.cos(a)*rad,y:player.y+Math.sin(a)*rad};if(dist(p,e)<25){orbitHits.set(e,time);hitEnemy(e,12+upgrades.orbit*6,.22);break}}}}
- if(upgrades.regen&&regenTimer<=0){regenTimer=Math.max(3.5,7-upgrades.regen*.5);health=clamp(health+2+upgrades.regen*1.5,0,100);if(evolutions.has('firelight')){health=clamp(health+8,0,100);shield=Math.max(shield,1.8);novaRings.push({x:player.x,y:player.y,r:112,life:.7,max:.7,color:'#ffbb83'})}}
+ abilityTimer-=dt;regenTimer-=dt;orbitAngle+=dt*(evolutions.has('shatter')?4.4:2.8);
+ if(upgrades.spark&&abilityTimer<=0){
+  const evolved=evolutions.has('thunder'),targets=nearbyEnemies(sparkRange());
+  if(targets.length){abilityTimer=sparkInterval();let from={x:player.x,y:player.y};
+   for(const e of targets.slice(0,sparkTargets())){bolts.push({a:{...from},b:{x:e.x,y:e.y},life:.23,color:evolved?'#ffdd7d':'#97e3ed'});hitEnemy(e,sparkDamage(),evolved?.8:.35);if(evolved)from=e}
+  }
+ }
+ if(upgrades.orbit){
+  const number=orbitCount(),evolved=evolutions.has('shatter');
+  for(const e of nearbyEnemies(orbitRadius(1)+35)){
+   const last=orbitHits.get(e)??-100;if(time-last<(evolved?.35:.45))continue;
+   for(let i=0;i<number;i++){const a=orbitAngle+i*Math.PI*2/number,rad=orbitRadius(i),p={x:player.x+Math.cos(a)*rad,y:player.y+Math.sin(a)*rad};if(dist(p,e)<29){orbitHits.set(e,time);hitEnemy(e,orbitDamage(),.3);break}}
+  }
+ }
+ if(upgrades.regen&&regenTimer<=0){regenTimer=Math.max(3.4,6.5-upgrades.regen*.55);health=clamp(health+4+upgrades.regen*2.5,0,100);if(evolutions.has('firelight')){health=clamp(health+8,0,100);shield=Math.max(shield,1.8);novaRings.push({x:player.x,y:player.y,r:112,life:.7,max:.7,color:'#ffbb83'})}}
  for(const b of bolts)b.life-=dt;bolts=bolts.filter(b=>b.life>0);
  for(const n of novaRings)n.life-=dt;novaRings=novaRings.filter(n=>n.life>0);
  for(const [e,t] of orbitHits)if(time-t>1.2)orbitHits.delete(e);
 }
 function drawMagic(){
- if(upgrades.orbit){const number=2+Math.floor(upgrades.orbit/2)+(evolutions.has('shatter')?3:0);for(let i=0;i<number;i++){const a=orbitAngle+i*Math.PI*2/number,rad=(evolutions.has('shatter')&&i%2)?108:70,x=player.x+Math.cos(a)*rad,y=player.y+Math.sin(a)*rad;ctx.save();ctx.translate(x,y);ctx.rotate(a);ellipse(0,0,10,7,evolutions.has('shatter')?'#bfe8ff':'#c7d48d');ellipse(0,0,6,4,'#435454');line(-7,0,7,0,'#f8edc4',2);ctx.restore()}}
+ if(upgrades.orbit){const number=orbitCount();for(let i=0;i<number;i++){const a=orbitAngle+i*Math.PI*2/number,rad=orbitRadius(i),x=player.x+Math.cos(a)*rad,y=player.y+Math.sin(a)*rad;ctx.save();ctx.translate(x,y);ctx.rotate(a);ellipse(0,0,10,7,evolutions.has('shatter')?'#bfe8ff':'#c7d48d');ellipse(0,0,6,4,'#435454');line(-7,0,7,0,'#f8edc4',2);ctx.restore()}}
  for(const b of bolts){ctx.save();ctx.globalAlpha=clamp(b.life/.23,0,1);ctx.strokeStyle=b.color;ctx.lineWidth=evolutions.has('thunder')?4:2;ctx.beginPath();ctx.moveTo(b.a.x,b.a.y);for(let i=1;i<5;i++){const t=i/5;ctx.lineTo(b.a.x+(b.b.x-b.a.x)*t+Math.sin(i*7+time*50)*10,b.a.y+(b.b.y-b.a.y)*t+Math.cos(i*5+time*50)*10)}ctx.lineTo(b.b.x,b.b.y);ctx.stroke();ctx.restore()}
  for(const n of novaRings){ctx.save();ctx.globalAlpha=n.life/n.max;ctx.lineWidth=5;ctx.strokeStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,Math.max(5,n.r*(1-n.life/n.max)),0,Math.PI*2);ctx.stroke();ctx.restore()}
 }
@@ -528,6 +584,7 @@ function drawMinimap(){const m=$('minimap'),c=m.getContext('2d'),mw=m.width,mh=m
  for(const o of obstacles){c.fillStyle=o.type==='pond'?'#78a9bd':'#36584c';c.beginPath();c.arc(o.x/W*mw,o.y/H*mh,Math.max(.65,o.r/W*mw),0,Math.PI*2);c.fill()}
  const z=zones[currentZone]||zones[0];c.strokeStyle='#f2cb80';c.beginPath();c.arc(z.cx/W*mw,z.cy/H*mh,13,0,Math.PI*2);c.stroke();
  c.strokeStyle='#b4c9cb55';c.strokeRect(camera.x/W*mw,camera.y/H*mh,VW/W*mw,VH/H*mh);c.fillStyle='#ffe4a2';c.beginPath();c.arc(player.x/W*mw,player.y/H*mh,3,0,Math.PI*2);c.fill();
+ for(const v of vacuumDrops){c.fillStyle='#9cffdf';c.beginPath();c.arc(v.x/W*mw,v.y/H*mh,3,0,Math.PI*2);c.fill()}
  if(catcher){c.fillStyle='#f18d71';c.beginPath();c.arc(catcher.x/W*mw,catcher.y/H*mh,2.8,0,Math.PI*2);c.fill()}}
 function tick(dt){if(state==="upgrade")return;backTime+=dt;for(const r of rain){r.y+=r.speed*dt;r.x-=r.speed*dt*.18;if(r.y>VH+20||r.x<0){r.y=-20;r.x=rand(0,VW+30)}}if(state!=='playing')return;time+=dt;stormFlash=Math.max(0,stormFlash-dt);tornadoTimer=Math.max(0,tornadoTimer-dt);damageFlash=Math.max(0,damageFlash-dt);hitReact=Math.max(0,hitReact-dt);if(hitCue>0){hitCue=Math.max(0,hitCue-dt);if(hitCue===0)clearHitCue()}if(damagePop){damagePop.life-=dt;if(damagePop.life<=0)damagePop=null}clawCooldown=Math.max(0,clawCooldown-dt);clawFlash=Math.max(0,clawFlash-dt);if(defeatedSprite){defeatedSprite.life-=dt;if(defeatedSprite.life<=0)defeatedSprite=null}boostCooldown=Math.max(0,boostCooldown-dt);boosting=Math.max(0,boosting-dt);let dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(dx||dy)target=null;if(target){const a=target.x-player.x,b=target.y-player.y,m=Math.hypot(a,b);if(m>7){dx=a/m;dy=b/m}else target=null}if(boosting>0){dx=boostX;dy=boostY;puffTimer-=dt;if(puffTimer<=0){makePuff();puffTimer=.035}}if(dx||dy){const len=Math.hypot(dx,dy),speed=boosting>0?BOOST_SPEED:Math.min(340,222*(1+Math.min(.72,upgrades.speed*.08))+(turbo>0?45:0));lastMoveX=dx/len;lastMoveY=dy/len;
  const moved=moveBody(player,lastMoveX*speed*dt,lastMoveY*speed*dt);if(dx)player.face=dx>0?1:-1;player.walk=moved>.01?player.walk+dt*12:0;
@@ -536,10 +593,27 @@ function tick(dt){if(state==="upgrade")return;backTime+=dt;for(const r of rain){
  }else player.walk=0;
  updateTerritory(dt);updatePowerAndCatcher(dt);updatePatrols(dt);
  for(const d of drops){d.age+=dt;if(d.age>=d.delay&&!d.hit){d.hit=true;if(shield<=0&&boosting<=0&&time-lastHit>.7&&Math.hypot(player.x-d.x,player.y-d.y)<33){takeDamage(Math.max(1,Math.round(8*(1-upgrades.coat*.07))), 'net');msg('Net hit! Keep moving.')}}}drops=drops.filter(d=>d.age<d.delay+.46);
- if(evolutions.has('tornado')){
- const range=160;for(const b of bugs){const d=dist(player,b);if(d<range&&d>1){const amount=Math.min(d,175*dt);const nx=b.x+(player.x-b.x)/d*amount,ny=b.y+(player.y-b.y)/d*amount;if(!insideObstacle({x:nx,y:ny},4)){b.x=nx;b.y=ny}}}
- if(tornadoTimer<=0){tornadoTimer=3;for(const e of [...patrols])if(dist(player,e)<105)hitPatrol(e,24+upgrades.magnet*5,.8);if(catcher&&dist(player,catcher)<105)hitCatcher(24+upgrades.magnet*5,.6);burst(player.x,player.y,'#c6dfb2')}
- }for(let i=bugs.length-1;i>=0;i--){const b=bugs[i];if(time-(b.born||0)>.18&&dist(player,b)<27+Math.min(65,upgrades.magnet*10)){bugs.splice(i,1);count++;const lucky=evolutions.has('feast')||Math.random()<upgrades.luck*.09;gainXP(lucky?2:1);health=clamp(health+(evolutions.has('stormcoat')?5:2)+(lucky?3:0),0,100);burst(b.x,b.y,'#ffdc85');tone([523,659,784,880][count%4],.22,.10);if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}if(count>=nextBossAt&&!catcher)spawnCatcher();else if(count%12===0)msg(count+' snacks! Keep going!');else msg('Hunter trash collected!')}}for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);for(const p of puffs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}puffs=puffs.filter(p=>p.life>0);hintTimer-=dt;if(hintTimer<=0&&hintTimer+dt>0)$('hint').classList.remove('show');if(health<=0&&state==='playing')finish();else if(xp>=xpGoal&&state==='playing')showUpgrade();hudTimer+=dt;if(hudTimer>=.1){hudTimer=0;updateHUD();updateBoostUI();updateAttackUI()}}
+ updateVacuum(dt);
+ if(upgrades.magnet||evolutions.has('tornado')){
+  const range=evolutions.has('tornado')?Math.max(185,magnetRange()+55):magnetRange()+35;
+  for(const b of bugs){if(b.vacuum)continue;const d=dist(player,b);if(d<range&&d>1){const amount=Math.min(d,(120+upgrades.magnet*16)*dt),nx=b.x+(player.x-b.x)/d*amount,ny=b.y+(player.y-b.y)/d*amount;if(!insideObstacle({x:nx,y:ny},4)){b.x=nx;b.y=ny}}}
+ }
+ if(evolutions.has('tornado')&&tornadoTimer<=0){tornadoTimer=2.6;for(const e of nearbyEnemies(145))hitEnemy(e,42+upgrades.magnet*12,.8);novaRings.push({x:player.x,y:player.y,r:145,life:.45,max:.45,color:'#c6dfb2'});burst(player.x,player.y,'#c6dfb2')}
+ let vacuumCollected=0,bestChanged=false;
+ for(let i=bugs.length-1;i>=0;i--){
+  const b=bugs[i];
+  if(!b.vacuum&&time-(b.born||0)<=.18)continue;
+  if(dist(player,b)>=magnetRange())continue;
+  bugs.splice(i,1);count++;
+  const lucky=evolutions.has('feast')||Math.random()<upgrades.luck*.12;gainXP(lucky?2:1);health=clamp(health+(evolutions.has('stormcoat')?5:2)+(lucky?3:0),0,100);
+  if(b.vacuum){vacuumCollected++;}else{burst(b.x,b.y,'#ffdc85');tone([523,659,784,880][count%4],.22,.10)}
+  if(count>best){best=count;bestChanged=true}
+  if(count>=nextBossAt&&!catcher)spawnCatcher();else if(!b.vacuum)msg(count%12===0?count+' snacks! Keep going!':'Hunter trash collected!');
+ }
+ if(bestChanged){try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}
+ if(vacuumCollected){vacuumTotal+=vacuumCollected;msg('Vacuumed '+vacuumTotal+' scraps!');if(vacuumChime<=0){vacuumChime=.2;burst(player.x,player.y,'#9df8d9');tone(880,.12,.06)}}
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
+ for(const p of puffs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}puffs=puffs.filter(p=>p.life>0);hintTimer-=dt;if(hintTimer<=0&&hintTimer+dt>0)$('hint').classList.remove('show');if(health<=0&&state==='playing')finish();else if(xp>=xpGoal&&state==='playing')showUpgrade();hudTimer+=dt;if(hudTimer>=.1){hudTimer=0;updateHUD();updateBoostUI();updateAttackUI()}}
 let lastDraw=0;
 function frame(now){let elapsed=prev?Math.min(.1,(now-prev)/1000):0;prev=now;
     if(document.hidden){requestAnimationFrame(frame);return}
