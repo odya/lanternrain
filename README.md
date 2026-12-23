@@ -8,9 +8,9 @@ A cosy, endless rainy-neighbourhood survival game starring a little raccoon. Col
 
 | Action | Controls |
 |---|---|
-| Move | WASD / arrow keys, or click or tap a destination |
+| Move | WASD / arrow keys, right click a destination, or tap on touch screens |
 | Fart boost | Space, or the boost button |
-| Claw attack | E, or the attack button; nearby enemies are automatically attacked too |
+| Claw attack | Left click toward an enemy, E, or the attack button; nearby enemies are automatically attacked too |
 | Pause / resume | Escape or the Pause button |
 | Volume | Master volume slider; hover the speaker to temporarily mute, click to toggle |
 | Level-up navigation | WASD / arrows (or click/tap a card to highlight) |
