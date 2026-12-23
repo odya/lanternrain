@@ -13,9 +13,28 @@ A cosy, endless rainy-neighbourhood survival game starring a little raccoon. Col
 | Claw attack | E, or the attack button; nearby enemies are automatically attacked too |
 | Pause / resume | Escape or the Pause button |
 | Volume | Master volume slider; hover the speaker to temporarily mute, click to toggle |
+| Level-up navigation | WASD / arrows (or click/tap a card to highlight) |
+| Confirm upgrade | Enter or Confirm selection button |
 | Restart | Restart button |
 
 Collect snacks and defeat catchers for experience. Find power-ups, avoid getting caught, and keep your warmth above zero.
+
+## Ability evolutions
+
+The game pauses completely while you choose an upgrade. Use WASD to move between options and Enter to confirm before the chase resumes. At player level 6 or higher, reach both required ranks to unlock a special evolution on a level-up. Eligible evolutions are prioritized in the upgrade choices.
+
+| Evolution | Requirements | Effect |
+|---|---|---|
+| Stinkstorm | Extra stinky 3 + Sharp little claws 2 | Boost shockwave and larger lingering fart clouds |
+| Whisker Whirl | Sharp little claws 3 + Quick paws 2 | Faster, wider claw attacks that can hit every nearby enemy |
+| Trash Tornado | Snack sense 3 + Quick paws 2 | Draws scraps in and bursts damaging debris every 3 seconds |
+| Toastie Armor | Fluffy lining 3 + Snack sense 2 | More warmth from snacks, reduced contact damage and no cold movement penalty |
+
+Build combinations within a run; restarting resets your abilities.
+
+## Future changes
+
+Keep `main` as the stable public version. Test improvements locally or on a separate branch, then commit and merge after checking gameplay. GitHub Pages republishes changes to the configured branch. Major changes should be approved before publication. The commit history preserves earlier working versions.
 
 ## Run or deploy
 
