@@ -76,8 +76,60 @@ const outfits=[
 {id:'crown',name:'Golden Trash King',coat:'#cc9b43',trim:'#856543',hat:'crown',price:80},
 {id:'cosmic',name:'Cosmic Wanderer',coat:'#8879cc',trim:'#574278',hat:'star',price:110}
 ];
-const savedProfile=readStorage('lantern-rain-profile-v1',{}), profile={coins:Math.max(0,Math.floor(Number(savedProfile.coins)||0)),owned:Array.isArray(savedProfile.owned)?savedProfile.owned.filter(id=>outfits.some(o=>o.id===id)):['classic'],equipped:'classic',name:typeof savedProfile.name==='string'?savedProfile.name.slice(0,18):'Night scavenger',reducedMotion:!!savedProfile.reducedMotion};
-if(!profile.owned.includes('classic'))profile.owned.unshift('classic');if(profile.owned.includes(savedProfile.equipped))profile.equipped=savedProfile.equipped;
+// Wardrobe items are cosmetic only. Legacy outfits unlock their matching coat and hat.
+const wardrobe={
+ animal:[
+  {id:'raccoon',name:'Raccoon',price:0,fur:['#d4dbd8','#929fa2','#dce0d8','#35434b','#626b71','#b2b9b3']},
+  {id:'fox',name:'Red fox',price:28,fur:['#efa66b','#b7633f','#fff0d4','#874a3a','#bb673e','#fff0d4']},
+  {id:'cat',name:'Kitten',price:28,fur:['#c7c0b9','#92847a','#f0e4d9','#5e5559','#92847a','#d8c6b7']},
+  {id:'bunny',name:'Bunny',price:32,fur:['#efe6da','#b9a7a5','#fff2e7','#796774','#d2c4c5','#fff1e7']},
+  {id:'panda',name:'Panda',price:40,fur:['#f2ede2','#c9cbca','#fff6e9','#303b40','#303b40','#e8e9e2']},
+  {id:'redpanda',name:'Red panda',price:48,fur:['#e99d66','#a6573b','#fbe4c9','#703d36','#a6573b','#e6aa77']}
+ ],
+ coat:outfits.map(({id,name,coat,trim,price})=>({id,name,coat,trim,price})).concat([
+  {id:'rose',name:'Strawberry coat',coat:'#f19fb1',trim:'#a74d74',price:18},
+  {id:'midnight',name:'Midnight coat',coat:'#536379',trim:'#283646',price:25}
+ ]),
+ hat:[
+  {id:'hood',name:'Rain hood',price:0},{id:'none',name:'No hat',price:0},
+  {id:'cap',name:'Detective cap',price:14},{id:'beanie',name:'Cozy beanie',price:12},
+  {id:'bucket',name:'Bucket hat',price:16},{id:'star',name:'Star wizard hat',price:26},
+  {id:'ghost',name:'Ghost hood',price:28},{id:'crown',name:'Trash king crown',price:45}
+ ],
+ glasses:[
+  {id:'none',name:'No glasses',price:0},{id:'round',name:'Round spectacles',price:10,frame:'#e6bc79',lens:'#9bc9ce77'},
+  {id:'shades',name:'Classic sunglasses',price:14,frame:'#252c38',lens:'#182431'},
+  {id:'heart',name:'Heart shades',price:18,frame:'#eb8fa7',lens:'#773a63'},
+  {id:'star',name:'Star shades',price:22,frame:'#f5cd67',lens:'#695b99'}
+ ],
+ shoes:[
+  {id:'none',name:'Bare paws',price:0},{id:'boots',name:'Yellow rain boots',price:10,color:'#e8b957',sole:'#916331'},
+  {id:'sneakers',name:'White sneakers',price:14,color:'#f1eee3',sole:'#687a82'},
+  {id:'berry',name:'Berry boots',price:16,color:'#c575a1',sole:'#703b69'},
+  {id:'cosmic',name:'Galaxy kicks',price:26,color:'#a1a4ee',sole:'#4d4b97'}
+ ],
+ fur:[
+  {id:'natural',name:'Natural fur',price:0},
+  {id:'cream',name:'Vanilla cream',price:12,fur:['#fff0d2','#d8ba96','#fff5e4','#8d7162','#c9a482','#f5dfc2']},
+  {id:'charcoal',name:'Charcoal',price:12,fur:['#78848c','#414c59','#b6c2c4','#252e3c','#3c4653','#83969f']},
+  {id:'rose',name:'Rose quartz',price:18,fur:['#efb4c0','#bd7890','#ffe3dc','#89516d','#b96e91','#f0c0cd']},
+  {id:'mint',name:'Mint cloud',price:18,fur:['#a8dbc9','#6bad9e','#e1f4dc','#396d71','#609b98','#c5e9d7']},
+  {id:'lavender',name:'Lavender',price:20,fur:['#c9bce9','#8d82b9','#f0e4fb','#625785','#8174b1','#d3c9f1']}
+ ]
+};
+const wardrobeKey=(slot,id)=>slot+':'+id;
+const findItem=(slot,id)=>wardrobe[slot].find(o=>o.id===id)||wardrobe[slot][0];
+const savedProfile=readStorage('lantern-rain-profile-v1',{})||{};
+const legacyOwned=Array.isArray(savedProfile.owned)?savedProfile.owned.filter(id=>outfits.some(o=>o.id===id)):['classic'];
+const legacyEquipped=legacyOwned.includes(savedProfile.equipped)?savedProfile.equipped:'classic';
+const legacyOutfit=outfits.find(o=>o.id===legacyEquipped)||outfits[0];
+const unlocked=new Set(Object.entries(wardrobe).flatMap(([slot,items])=>items.filter(o=>o.price===0).map(o=>wardrobeKey(slot,o.id))));
+if(!Array.isArray(savedProfile.wardrobeOwned))for(const id of legacyOwned){const o=outfits.find(o=>o.id===id);unlocked.add(wardrobeKey('coat',id));unlocked.add(wardrobeKey('hat',o.hat))}
+for(const [slot,items] of Object.entries(wardrobe))for(const o of items)if(Array.isArray(savedProfile.wardrobeOwned)&&savedProfile.wardrobeOwned.includes(wardrobeKey(slot,o.id)))unlocked.add(wardrobeKey(slot,o.id));
+const equipped={animal:'raccoon',coat:unlocked.has(wardrobeKey('coat',legacyOutfit.id))?legacyOutfit.id:'classic',hat:unlocked.has(wardrobeKey('hat',legacyOutfit.hat))?legacyOutfit.hat:'hood',glasses:'none',shoes:'none',fur:'natural'};
+for(const slot of Object.keys(wardrobe)){const id=savedProfile.wardrobeEquipped?.[slot];if(unlocked.has(wardrobeKey(slot,id)))equipped[slot]=id}
+const profile={coins:Math.max(0,Math.floor(Number(savedProfile.coins)||0)),owned:[...new Set(['classic',...legacyOwned])],equipped:legacyEquipped,wardrobeOwned:[...unlocked],wardrobeEquipped:equipped,name:typeof savedProfile.name==='string'?savedProfile.name.slice(0,18):'Night scavenger',reducedMotion:!!savedProfile.reducedMotion};
+function wardrobeLook(selection=profile.wardrobeEquipped){return Object.fromEntries(Object.keys(wardrobe).map(slot=>[slot,findItem(slot,selection[slot])]))}
 let records=readStorage('lantern-rain-records-v1',[]);if(!Array.isArray(records))records=[];
 let coinDrops=[],runCoins=0,runRecorded=false,flashTimer=0,flashKind='',abilityTimer=0,regenTimer=0,luckTimer=0,orbitAngle=0,orbitHits=new Map(),bolts=[],novaRings=[],lastDistrict=-1;
 function saveProfile(){writeStorage('lantern-rain-profile-v1',profile)}
@@ -119,22 +171,55 @@ function drawObstacle(o){
  ctx.restore();
 }
 function drawLamp(l){line(l.x,l.y,l.x,l.y-43,'#293c42',4);line(l.x-8,l.y,l.x+8,l.y,'#334749',4);ellipse(l.x,l.y-43,8,5,'#e6cf8a');glow(l.x,l.y-37,37,'#f6d08540')}
-function drawRaccoon(x,y,face=1,walking=0,hero=false){
- const outfit=outfits.find(o=>o.id===profile.equipped)||outfits[0];ctx.save();ctx.translate(x,y);ctx.scale(face,1);let w=Math.sin(walking)*3;ellipse(0,13,23,8,'#0e192490');
- ctx.save();ctx.rotate(-.28+Math.sin(walking*.6)*.09);let tail=ctx.createLinearGradient(-47,-1,-4,12);tail.addColorStop(0,'#626b71');tail.addColorStop(1,'#373e44');ctx.fillStyle=tail;ctx.beginPath();ctx.ellipse(-24,5,25,10,-.18,0,Math.PI*2);ctx.fill();ctx.clip();for(let i=-44;i<-2;i+=11){ctx.save();ctx.translate(i,6);ctx.rotate(.29);ctx.fillStyle='#b2b9b3';ctx.fillRect(-2,-15,5,30);ctx.restore()}ctx.restore();
- ellipse(-8,11+w,6,7,'#343b41');ellipse(8,11-w,6,7,'#343b41');
- path([[-16,-15],[-18,7],[-12,17],[13,17],[18,7],[15,-15]],outfit.trim,'#242c34',1.3);
- const coat=ctx.createLinearGradient(-14,-15,15,17);coat.addColorStop(0,outfit.coat);coat.addColorStop(1,outfit.trim);path([[-12,-12],[-13,12],[12,13],[14,-11]],coat);
+function drawRaccoon(x,y,face=1,walking=0,hero=false,look=wardrobeLook()){
+ const {animal,coat:outfit,hat,glasses,shoes,fur:colour}=look,kind=animal.id,[light,shade,muzzle,mark,tailDark,tailLight]=colour.fur||animal.fur;
+ ctx.save();ctx.translate(x,y);ctx.scale(face,1);const w=Math.sin(walking)*3;ellipse(0,15,23,8,'#0e192490');
+ // Species silhouettes: ringed raccoons/red pandas, a bushy fox, curled cat tail, round bunny/panda tails.
+ ctx.save();ctx.rotate(-.28+Math.sin(walking*.6)*.09);
+ if(kind==='bunny'||kind==='panda'){ellipse(-18,7,9,9,kind==='bunny'?muzzle:tailDark);if(kind==='bunny')ellipse(-21,4,5,5,light)}
+ else if(kind==='cat'){ctx.beginPath();ctx.moveTo(-12,8);ctx.bezierCurveTo(-39,14,-47,-8,-34,-16);ctx.strokeStyle=tailDark;ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();line(-34,-16,-31,-17,tailLight,4)}
+ else{
+  const isFox=kind==='fox';const tail=ctx.createLinearGradient(-49,-3,-4,12);tail.addColorStop(0,tailDark);tail.addColorStop(1,shade);ctx.fillStyle=tail;ctx.beginPath();ctx.ellipse(-24,5,isFox?26:25,isFox?12:10,-.18,0,Math.PI*2);ctx.fill();ctx.clip();
+  if(isFox){ctx.fillStyle=tailLight;ctx.fillRect(-52,-18,14,44)}
+  else for(let i=-44;i<-2;i+=11){ctx.save();ctx.translate(i,6);ctx.rotate(.29);ctx.fillStyle=tailLight;ctx.fillRect(-2,-15,5,30);ctx.restore()}
+ }
+ ctx.restore();
+ ellipse(-8,12+w,6,7,mark);ellipse(8,12-w,6,7,mark);
+ path([[-16,-15],[-18,7],[-12,16],[13,16],[18,7],[15,-15]],outfit.trim,'#242c34',1.3);
+ const coat=ctx.createLinearGradient(-14,-15,15,17);coat.addColorStop(0,outfit.coat);coat.addColorStop(1,outfit.trim);path([[-12,-12],[-13,11],[12,12],[14,-11]],coat);
  line(0,-8,0,15,'#353a36',1.2);for(let i=0;i<3;i++)ellipse(3,2+i*4,1.4,1.4,'#fff0bd');line(-12,5,-5,4,'#f4e6d475',1.5);line(6,4,13,6,'#f4e6d475',1.5);
- ellipse(-15,1,5,9,outfit.coat);ellipse(15,1,5,9,outfit.trim);ellipse(-15,8,4,3,'#404a4e');ellipse(15,8,4,3,'#404a4e');
- ellipse(0,-18,21,22,outfit.trim);ellipse(0,-19,19.8,20.4,outfit.coat);
- ellipse(-12,-35,7,7,'#b4bdbb');ellipse(12,-35,7,7,'#b4bdbb');ellipse(-12,-35,4,4,'#62696b');ellipse(12,-35,4,4,'#62696b');
- const fur=ctx.createLinearGradient(0,-34,0,-8);fur.addColorStop(0,'#d4dbd8');fur.addColorStop(1,'#929fa2');ellipse(0,-20,17,15,fur);ellipse(0,-14,13,10,'#dce0d8');
- ellipse(-7.5,-21,7.1,6,'#35434b');ellipse(7.5,-21,7.1,6,'#35434b');ellipse(-6.6,-21,3.2,3.8,'#0b1720');ellipse(6.6,-21,3.2,3.8,'#0b1720');ellipse(-7.4,-22.5,1.3,1.4,'#f7faf0');ellipse(6,-22.5,1.3,1.4,'#f7faf0');ellipse(0,-13,3.8,2.8,'#253037');line(0,-10,0,-8,'#536268',1.3);line(-5,-12,-10,-10,'#5c646d77',.8);line(5,-12,10,-10,'#5c646d77',.8);
- if(outfit.hat==='cap'){path([[-18,-32],[-13,-42],[11,-42],[18,-31]],outfit.trim,'#242b37',1);line(-20,-31,20,-31,outfit.coat,4)}
- if(outfit.hat==='crown')path([[-12,-36],[-16,-47],[-6,-41],[0,-51],[6,-41],[16,-47],[12,-36]],'#ffce66','#a37236',1.3);
- if(outfit.hat==='star'){path([[-13,-36],[3,-54],[16,-36]],outfit.trim,'#eee2aa',1);ellipse(3,-52,3,3,'#ffe69d')}
- if(outfit.hat==='ghost'){ellipse(-15,-28,4,5,'#f3f5e8');ellipse(15,-28,4,5,'#f3f5e8')}
+ ellipse(-15,1,5,9,outfit.coat);ellipse(15,1,5,9,outfit.trim);ellipse(-15,8,4,3,mark);ellipse(15,8,4,3,mark);
+ if(shoes.id!=='none')for(const [sx,sy] of [[-8,16+w],[8,16-w]]){ellipse(sx,sy,7,5,shoes.sole);ellipse(sx,sy-2,6.6,4.5,shoes.color);if(shoes.id==='boots'||shoes.id==='berry')path([[sx-5,sy-8],[sx+5,sy-8],[sx+5,sy],[sx-5,sy]],shoes.color,shoes.sole,1);else line(sx-3,sy-3,sx+3,sy-3,'#f7f0d6',1.2)}
+ if(hat.id==='hood'||hat.id==='ghost'){ellipse(0,-18,21,22,hat.id==='ghost'?'#91a8af':outfit.trim);ellipse(0,-19,19.8,20.4,hat.id==='ghost'?'#e2eceb':outfit.coat)}
+ // Ears have distinct shapes so the animals remain identifiable in every outfit.
+ for(const sign of [-1,1]){
+  const ex=12*sign;
+  if(kind==='bunny'){ctx.save();ctx.translate(ex*.66,-38);ctx.rotate(sign*.16);ellipse(0,-6,5.4,15,light);ellipse(0,-6,2.7,11,'#d88f9e');ctx.restore()}
+  else if(kind==='fox'||kind==='cat'||kind==='redpanda'){const height=kind==='fox'?16:kind==='cat'?12:9;path([[ex-sign*7,-29],[ex+sign*2,-34-height],[ex+sign*9,-29]],light,shade,1.2);path([[ex-sign*3,-32],[ex+sign*2,-30-height],[ex+sign*5,-31]],kind==='redpanda'?muzzle:'#a56b71')}
+  else {ellipse(ex,-35,7,7,kind==='panda'?mark:light);ellipse(ex,-35,4,4,kind==='panda'?shade:tailDark)}
+ }
+ const fur=ctx.createLinearGradient(0,-34,0,-8);fur.addColorStop(0,light);fur.addColorStop(1,shade);ellipse(0,-20,17,15,fur);ellipse(0,-14,13,10,muzzle);
+ if(kind==='raccoon'||kind==='panda'){ellipse(-7.5,-21,7.1,6,mark);ellipse(7.5,-21,7.1,6,mark)}
+ if(kind==='fox'||kind==='redpanda'){ellipse(-9,-16,6,7,muzzle);ellipse(9,-16,6,7,muzzle);if(kind==='redpanda'){ellipse(-7,-27,5,3,muzzle);ellipse(7,-27,5,3,muzzle)}}
+ if(kind==='cat'){line(-2,-32,0,-27,mark,2);line(-8,-30,-5,-26,mark,1.5);line(8,-30,5,-26,mark,1.5)}
+ ellipse(-6.6,-21,3.2,3.8,'#0b1720');ellipse(6.6,-21,3.2,3.8,'#0b1720');ellipse(-7.4,-22.5,1.3,1.4,'#f7faf0');ellipse(6,-22.5,1.3,1.4,'#f7faf0');ellipse(0,-13,kind==='bunny'?3:3.8,2.8,kind==='bunny'||kind==='cat'?'#a66577':'#253037');line(0,-10,0,-8,'#536268',1.3);
+ if(kind==='cat'||kind==='bunny'){for(const sign of [-1,1])for(let i=0;i<2;i++)line(sign*8,-13+i*3,sign*18,-15+i*5,'#4f515d',.9)}
+ else{line(-5,-12,-10,-10,'#5c646d77',.8);line(5,-12,10,-10,'#5c646d77',.8)}
+ if(hat.id==='cap'){path([[-18,-32],[-13,-42],[11,-42],[18,-31]],'#78604e','#242b37',1);line(-20,-31,20,-31,'#ba9467',4)}
+ if(hat.id==='beanie'){ellipse(0,-35,16,10,'#d77e92');line(-15,-32,15,-32,'#ad536b',5);ellipse(0,-45,4,4,'#f6c9bb')}
+ if(hat.id==='bucket'){path([[-12,-44],[12,-44],[17,-32],[-17,-32]],'#88bca5','#345e58',1.4);path([[-17,-34],[17,-34],[23,-28],[-23,-28]],'#b1d5a8','#345e58',1.2)}
+ if(hat.id==='crown')path([[-12,-36],[-16,-47],[-6,-41],[0,-51],[6,-41],[16,-47],[12,-36]],'#ffce66','#a37236',1.3);
+ if(hat.id==='star'){path([[-13,-36],[3,-54],[16,-36]],'#62518c','#eee2aa',1);ellipse(3,-52,3,3,'#ffe69d');ellipse(3,-42,2.5,2.5,'#f5d17a')}
+ if(hat.id==='ghost'){ellipse(-15,-28,4,5,'#f3f5e8');ellipse(15,-28,4,5,'#f3f5e8')}
+ if(glasses.id!=='none'){
+  line(-2.5,-21,2.5,-21,glasses.frame,2);
+  for(const gx of [-7.5,7.5]){ctx.save();ctx.translate(gx,-21);
+   if(glasses.id==='heart'){ctx.beginPath();ctx.moveTo(0,5.5);ctx.bezierCurveTo(-13,-2,-5,-9,0,-4);ctx.bezierCurveTo(5,-9,13,-2,0,5.5);ctx.closePath();ctx.fillStyle=glasses.lens;ctx.fill();ctx.strokeStyle=glasses.frame;ctx.lineWidth=1.5;ctx.stroke()}
+   else if(glasses.id==='star'){const pts=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,r=i%2?3.2:7;return [Math.cos(a)*r,Math.sin(a)*r]});path(pts,glasses.lens,glasses.frame,1.5)}
+   else{ctx.beginPath();ctx.ellipse(0,0,6.5,glasses.id==='round'?6:4.5,0,0,Math.PI*2);ctx.fillStyle=glasses.lens;ctx.fill();ctx.strokeStyle=glasses.frame;ctx.lineWidth=1.8;ctx.stroke();if(glasses.id==='shades')line(-3,-2,1,-3,'#8198a3',1)}
+   ctx.restore()
+  }
+ }
  ctx.restore()
 }
 function makeLayer(w,h,paint){const layer=document.createElement('canvas');layer.width=w;layer.height=h;const old=ctx;ctx=layer.getContext('2d');paint();ctx=old;return layer}
@@ -501,21 +586,52 @@ for(let ch=0;ch<2;ch++){const data=buffer.getChannelData(ch);let last=0;for(let 
 const rainSource=ac.createBufferSource(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter();rainSource.buffer=buffer;rainSource.loop=true;hp.type='highpass';hp.frequency.value=410;lp.type='lowpass';lp.frequency.value=6800;rainSource.connect(hp).connect(lp).connect(rainBus);rainSource.start();loadMusic()}catch(e){console.warn('Audio unavailable:',e.message)}}
 /* Menu, persistent cosmetic wardrobe and browser-local leaderboard. */
 const homeSections={play:'homePlay',shop:'homeShop',leaderboard:'homeLeaderboard',settings:'homeSettings'};
-let homeTab='play';
+let homeTab='play',shopSlot='animal',shopItem=profile.wardrobeEquipped.animal;
+function previewSelection(){return homeTab==='shop'?{...profile.wardrobeEquipped,[shopSlot]:shopItem}:profile.wardrobeEquipped}
+function paintAvatar(c,selection,scale=2.1){
+ const old=ctx;ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();
+ ctx.translate(c.width*.55,c.height*.73);ctx.scale(scale,scale);drawRaccoon(0,0,1,0,true,wardrobeLook(selection));ctx.restore();ctx=old;
+}
 function renderAvatar(){
- const c=$('avatarPreview'),old=ctx;ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.translate(c.width*.52,c.height*.76);ctx.scale(2.55,2.55);drawRaccoon(0,0,1,0,true);ctx.restore();ctx=old;
- $('outfitName').textContent=(outfits.find(o=>o.id===profile.equipped)||outfits[0]).name;
+ const look=wardrobeLook(previewSelection());
+ paintAvatar($('avatarPreview'),previewSelection());
+ $('outfitName').textContent=look.animal.name+' · '+look.coat.name+(homeTab==='shop'&&shopItem!==profile.wardrobeEquipped[shopSlot]?' (preview)':'');
+}
+function shopActionState(){
+ const o=findItem(shopSlot,shopItem),owned=profile.wardrobeOwned.includes(wardrobeKey(shopSlot,o.id)),equipped=profile.wardrobeEquipped[shopSlot]===o.id;
+ const action=$('shopEquip');
+ $('shopSelection').textContent=o.name;
+ action.textContent=equipped?'Equipped':owned?'Equip':profile.coins<o.price?'Need '+(o.price-profile.coins)+' more ◈':'Buy & equip · '+o.price+' ◈';
+ action.disabled=equipped||(!owned&&profile.coins<o.price);
+}
+function selectShopItem(id){
+ shopItem=id;
+ for(const b of $('shopGrid').children){const selected=b.dataset.item===id;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected))}
+ $('shopNotice').textContent='';shopActionState();renderAvatar();
 }
 function renderShop(){
- updateWallet();const grid=$('shopGrid');grid.replaceChildren();
- for(const o of outfits){
-  const owned=profile.owned.includes(o.id),equipped=profile.equipped===o.id;
-  const b=document.createElement('button');b.type='button';b.className='shop-item'+(owned?' owned':'');b.disabled=equipped||(!owned&&profile.coins<o.price);
-  const swatch=document.createElement('span');swatch.className='coat-swatch';swatch.style.background='linear-gradient(135deg,'+o.coat+','+o.trim+')';swatch.textContent=o.hat==='crown'?'♛':o.hat==='star'?'✦':'☂';
-  const name=document.createElement('b');name.textContent=o.name;const price=document.createElement('small');price.textContent=equipped?'Equipped':owned?'Equip':o.price+' ◈';
-  b.append(swatch,name,price);b.addEventListener('click',()=>{if(!profile.owned.includes(o.id)){if(profile.coins<o.price)return;profile.coins-=o.price;profile.owned.push(o.id)}profile.equipped=o.id;saveProfile();$('shopNotice').textContent='Wearing '+o.name+'!';renderAvatar();renderShop();draw()});grid.append(b)
+ updateWallet();
+ for(const b of document.querySelectorAll('[data-wardrobe]'))b.setAttribute('aria-pressed',String(b.dataset.wardrobe===shopSlot));
+ const grid=$('shopGrid');grid.replaceChildren();
+ for(const o of wardrobe[shopSlot]){
+  const owned=profile.wardrobeOwned.includes(wardrobeKey(shopSlot,o.id)),equipped=profile.wardrobeEquipped[shopSlot]===o.id,selected=shopItem===o.id;
+  const b=document.createElement('button');b.type='button';b.className='shop-item'+(owned?' owned':'')+(selected?' selected':'');b.dataset.item=o.id;b.setAttribute('aria-pressed',String(selected));
+  const thumb=document.createElement('canvas');thumb.width=110;thumb.height=100;thumb.className='wardrobe-thumb';thumb.setAttribute('aria-hidden','true');paintAvatar(thumb,{...profile.wardrobeEquipped,[shopSlot]:o.id},1.12);
+  const name=document.createElement('b');name.textContent=o.name;const price=document.createElement('small');price.textContent=equipped?'Equipped':owned?'Owned':o.price+' ◈';
+  b.append(thumb,name,price);b.addEventListener('click',()=>selectShopItem(o.id));grid.append(b);
  }
+ shopActionState();
 }
+for(const b of document.querySelectorAll('[data-wardrobe]'))b.addEventListener('click',()=>{shopSlot=b.dataset.wardrobe;shopItem=profile.wardrobeEquipped[shopSlot];$('shopNotice').textContent='';renderShop();renderAvatar()});
+$('shopEquip').addEventListener('click',()=>{
+ const o=findItem(shopSlot,shopItem),key=wardrobeKey(shopSlot,o.id);
+ if(profile.wardrobeEquipped[shopSlot]===o.id)return;
+ if(!profile.wardrobeOwned.includes(key)){if(profile.coins<o.price)return;profile.coins-=o.price;profile.wardrobeOwned.push(key)}
+ profile.wardrobeEquipped[shopSlot]=o.id;
+ // Keep existing outfit records for compatibility with earlier game versions.
+ if(shopSlot==='coat'&&outfits.some(item=>item.id===o.id)){if(!profile.owned.includes(o.id))profile.owned.push(o.id);profile.equipped=o.id}
+ saveProfile();$('shopNotice').textContent='Equipped '+o.name+'!';renderShop();renderAvatar();draw();
+});
 function renderLeaderboard(){
  const rows=$('leaderRows');rows.replaceChildren();
  if(!records.length){const p=document.createElement('p');p.textContent='No completed runs yet. Your first night awaits!';rows.append(p);return}
@@ -530,7 +646,7 @@ function recordRun(){
  $('runSummary').textContent='Score '+score.toLocaleString()+' · '+runCoins+' coins earned · '+visited.size+'/9 districts discovered';$('runSummary').hidden=false;renderLeaderboard()
 }
 function showHome(tab){
- if(!homeSections[tab])return;homeTab=tab;
+ if(!homeSections[tab])return;homeTab=tab;$('startPanel').classList.toggle('wardrobe-open',tab==='shop');if(tab==='shop'){shopItem=profile.wardrobeEquipped[shopSlot];$('shopNotice').textContent=''}
  for(const [id,section] of Object.entries(homeSections))$(section).hidden=id!==tab;
  for(const b of document.querySelectorAll('[data-home]'))b.setAttribute('aria-pressed',String(b.dataset.home===tab));
  if(tab==='shop')renderShop();if(tab==='leaderboard')renderLeaderboard();renderAvatar();updateWallet()
