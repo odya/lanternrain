@@ -3,7 +3,7 @@ const canvas=document.getElementById('world'), VW=1440,VH=810,COLS=3,ROWS=3,ZW=1
 const screenCtx=canvas.getContext('2d',{alpha:false,desynchronized:true});let ctx=screenCtx;
 const $=id=>document.getElementById(id), rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let state='ready', count=0, health=100, time=0, prev=0, best=0, target=null, keys=new Set(), drops=[], bugs=[], particles=[], lastHit=-10,  backTime=0, hintTimer=0, hudTimer=0, boostCooldown=0, boosting=0, boostX=1, boostY=0, lastMoveX=1, lastMoveY=0, puffTimer=0, puffs=[], catcher=null, power=null, shield=0, turbo=0,  caughtCooldown=0, bossKills=0, nextBossAt=12, clawCooldown=0, clawFlash=0, boostSerial=0, defeatedSprite=null, clawAngle=null;
-let patrols=[],level=1,xp=0,xpGoal=6,patrolTimer=6,autoTimer=0,autoFlash=0,nextBossTime=35,upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0},levelChoices=[],selectedUpgrade=0,evolutions=new Set(),stormFlash=0,tornadoTimer=0,wave=1,lastWave=0,damageFlash=0,damagePop=null,hitReact=0,hitCue=0,hitType="hunter";
+let patrols=[],level=1,xp=0,xpGoal=6,patrolTimer=6,autoTimer=0,autoFlash=0,nextBossTime=35,upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0,acorn:0,foxfire:0,bramble:0,moonbeam:0},levelChoices=[],selectedUpgrade=0,evolutions=new Set(),stormFlash=0,tornadoTimer=0,wave=1,lastWave=0,damageFlash=0,damagePop=null,hitReact=0,hitCue=0,hitType="hunter";
 try{best=Number(localStorage.getItem('lantern-rain-snack-best')||0)}catch{} $('best').textContent=best;
 const player={x:600,y:425,face:1,walk:0}, camera={x:0,y:0};
 const worldNames=['Lantern Row','Mosswood Park','Old Brick Market','Willow Crossing','Moonlight Square','Railway Gardens','Puddlewick','Firefly Lane','Midnight Heights'];
@@ -146,6 +146,7 @@ function wardrobeLook(selection=profile.wardrobeEquipped){return Object.fromEntr
 let records=readStorage('lantern-rain-records-v1',[]);if(!Array.isArray(records))records=[];
 const VACUUM_CHANCE=.008,BOSS_VACUUM_CHANCE=.08,VACUUM_COOLDOWN=45,VACUUM_LIFETIME=75;
 let vacuumDrops=[],vacuumFlash=0,vacuumTotal=0,vacuumChime=0,nextVacuumTime=0,nextPowerTime=0,scrapHealBudget=8;
+let acornShots=[],foxfirePatches=[],brambleSeeds=[],moonBeams=[],wildTimers={acorn:0,foxfire:0,moonbeam:0},brambleTravel=0,brambleOrigin=null;
 let coinDrops=[],runCoins=0,runRecorded=false,flashTimer=0,flashKind='',abilityTimer=0,regenTimer=0,luckTimer=0,orbitAngle=0,orbitHits=new Map(),bolts=[],novaRings=[],lastDistrict=-1;
 function saveProfile(){writeStorage('lantern-rain-profile-v1',profile)}
 function earnCoins(n){n=Math.max(0,Math.floor(n));profile.coins+=n;runCoins+=n;saveProfile();updateWallet()}
@@ -440,7 +441,7 @@ function burst(x,y,col){for(let i=0;i<13;i++){particles.push({x,y,vx:rand(-75,75
 let hudCache={count:-1,health:-1,best:-1,progress:''};const warmthBar=$('warmBar'), warmthNum=$('warmNum'), warmthMeter=document.querySelector('.bar'), countEl=$('count'), bestEl=$('best');
 function updateHUD(){const rounded=Math.round(health);if(count!==hudCache.count){countEl.textContent=count;hudCache.count=count}if(rounded!==hudCache.health){warmthNum.textContent=rounded+'%';warmthBar.style.transform='scaleX('+rounded/100+')';warmthMeter.setAttribute('aria-valuenow',rounded);warmthMeter.classList.toggle('low-health',rounded<35);$('warmState').textContent=rounded<25?'Low health':'Health';hudCache.health=rounded}if(best!==hudCache.best){bestEl.textContent=best;hudCache.best=best}
 const elapsed=Math.floor(time),stamp=level+'|'+xp+'|'+xpGoal+'|'+wave+'|'+elapsed;if(stamp!==hudCache.progress){hudCache.progress=stamp;$('levelText').textContent='LV '+level;$('waveText').textContent='Wave '+wave+' · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');$('xpText').textContent=Math.min(xp,xpGoal)+' / '+xpGoal;$('xpFill').style.transform='scaleX('+clamp(xp/xpGoal,0,1)+')';$('xpMeter').setAttribute('aria-valuemax',xpGoal);$('xpMeter').setAttribute('aria-valuenow',Math.min(xp,xpGoal))}}
-function initialize(){for(const g of glades)g.claimed=false;spiritTime=spiritZap=0;$('gladeCount').textContent='0 / '+glades.length+' spirit glades';miniStamp='';vacuumDrops=[];vacuumFlash=0;vacuumTotal=0;vacuumChime=0;nextVacuumTime=0;nextPowerTime=0;scrapHealBudget=8;coinDrops=[];runCoins=0;runRecorded=false;flashTimer=0;$('upgradeFlash').hidden=true;abilityTimer=0;regenTimer=0;orbitAngle=0;orbitHits.clear();bolts=[];novaRings=[];patrols=[];level=1;xp=0;xpGoal=6;patrolTimer=1.1;autoTimer=0;autoFlash=0;nextBossTime=35;upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0};levelChoices=[];selectedUpgrade=0;evolutions.clear();stormFlash=0;tornadoTimer=0;updateEvolutionHUD();wave=1;lastWave=0;damageFlash=0;damagePop=null;hitReact=0;hitCue=0;hitType='hunter';clearHitCue();$('upgradeOverlay').hidden=true;count=0;health=100;time=0;lastHit=-10;boostCooldown=0;boosting=0;puffs=[];catcher=null;power=null;shield=0;turbo=0; caughtCooldown=0;bossKills=0;nextBossAt=12;clawCooldown=0;clawFlash=0;boostSerial=0;defeatedSprite=null;updateBossUI();updateAttackUI();$('powerStatus').textContent='';lastMoveX=1;lastMoveY=0;player.x=600;player.y=425;player.walk=0;drops=[];bugs=[];particles=[];target=null;setCamera();visited.clear();lastDistrict=-1;discoverZone();updateHUD()}
+function initialize(){for(const g of glades)g.claimed=false;spiritTime=spiritZap=0;$('gladeCount').textContent='0 / '+glades.length+' spirit glades';miniStamp='';vacuumDrops=[];vacuumFlash=0;vacuumTotal=0;vacuumChime=0;nextVacuumTime=0;nextPowerTime=0;scrapHealBudget=8;acornShots=[];foxfirePatches=[];brambleSeeds=[];moonBeams=[];wildTimers={acorn:0,foxfire:0,moonbeam:0};brambleTravel=0;brambleOrigin=null;coinDrops=[];runCoins=0;runRecorded=false;flashTimer=0;$('upgradeFlash').hidden=true;abilityTimer=0;regenTimer=0;orbitAngle=0;orbitHits.clear();bolts=[];novaRings=[];patrols=[];level=1;xp=0;xpGoal=6;patrolTimer=1.1;autoTimer=0;autoFlash=0;nextBossTime=35;upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0,acorn:0,foxfire:0,bramble:0,moonbeam:0};levelChoices=[];selectedUpgrade=0;evolutions.clear();stormFlash=0;tornadoTimer=0;updateEvolutionHUD();wave=1;lastWave=0;damageFlash=0;damagePop=null;hitReact=0;hitCue=0;hitType='hunter';clearHitCue();$('upgradeOverlay').hidden=true;count=0;health=100;time=0;lastHit=-10;boostCooldown=0;boosting=0;puffs=[];catcher=null;power=null;shield=0;turbo=0; caughtCooldown=0;bossKills=0;nextBossAt=12;clawCooldown=0;clawFlash=0;boostSerial=0;defeatedSprite=null;updateBossUI();updateAttackUI();$('powerStatus').textContent='';lastMoveX=1;lastMoveY=0;player.x=600;player.y=425;player.walk=0;drops=[];bugs=[];particles=[];target=null;setCamera();visited.clear();lastDistrict=-1;discoverZone();updateHUD()}
 function startGame(){if(state==='playing'||state==='paused')recordRun();showHome('play');initialize();keys.clear();state='playing';for(let i=0;i<3;i++)spawnPatrol(250,420);$('overlay').classList.add('hidden');$('pause').disabled=false;$('reset').disabled=false;$('pause').innerHTML='Ⅱ <span>Pause</span>';canvas.focus();startAudio();updateBoostUI();msg('Defeat hunters, collect their trash, and use claws to escape crowds!');updateAttackUI()}
 function overlay(title,description,button,help){clearAnnouncement();$('overlayTitle').innerHTML=title;$('overlayText').textContent=description;$('start').innerHTML=button+' <span>✦</span>';$('startHelp').textContent=help;$('overlay').classList.remove('hidden')}
 function finish(){clearHitCue();recordRun();showHome('play');state='lost';updateBoostUI();updateAttackUI();if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}updateHUD();$('pause').disabled=true;overlay('Cornered<br><em>at last</em>','You reached level '+level+', survived '+Math.floor(time)+'s and collected '+count+' pieces of trash. Beat your high score!','Play again','Your best: '+best+' trash');tone(220,.45,.11)}
@@ -467,7 +468,7 @@ function orbitDamage(rank=upgrades.orbit,evolved=evolutions.has('shatter')){retu
 function orbitRadius(i,rank=upgrades.orbit,evolved=evolutions.has('shatter')){return 74+8*rank+(evolved&&i%2?42:0)}
 function orbitCount(rank=upgrades.orbit,evolved=evolutions.has('shatter')){return 2+Math.floor(rank/2)+(evolved?3:0)}
 function magnetRange(){return 27+Math.min(105,upgrades.magnet*15)}
-function offensivePower(){return clawDamage(false)+upgrades.stink*5+upgrades.spark*5+upgrades.orbit*5+(evolutions.has('thunder')?18:0)+(evolutions.has('shatter')?18:0)+(evolutions.has('meteor')?16:0)+(evolutions.has('storm')?15:0)+(evolutions.has('tornado')?12:0)}
+function offensivePower(){return clawDamage(false)+upgrades.stink*5+upgrades.spark*5+upgrades.orbit*5+(evolutions.has('thunder')?18:0)+(evolutions.has('shatter')?18:0)+(evolutions.has('meteor')?16:0)+(evolutions.has('storm')?15:0)+(evolutions.has('tornado')?12:0)+Object.keys(wildTimers).reduce((sum,id)=>sum+upgrades[id]*4,0)+upgrades.bramble*4+['staracorn','ghostlight','wildthorns','eclipse'].filter(id=>evolutions.has(id)).length*12}
 function scaledHunterHP(def,w=wave,l=level,power=offensivePower()){
  if(w===1)return Math.min(clawDamage(true),Math.round(44+Math.max(0,power-65)*.18));
  const difficulty=1+.15*(w-1)+.007*Math.max(0,w-5)**2+.006*Math.max(0,w-10)**2;
@@ -491,8 +492,12 @@ const upgradeDefs=[
 {id:'spark',name:'Static paws',description:'Long-range lightning grows stronger and targets more hunters as it ranks up.',icon:'ϟ'},
 {id:'orbit',name:'Bottle-cap brigade',description:'Heavy spinning bottle caps deal damage farther from you as they rank up.',icon:'◉'},
 {id:'regen',name:'Pocket lantern',description:'Restore extra health every few seconds; higher ranks heal more often.',icon:'♨'},
-{id:'luck',name:'Dumpster luck',description:'Each rank adds a 12% chance for extra experience and health from trash.',icon:'✧'}];
-const caps={claws:7,stink:6,speed:6,coat:5,magnet:7,spark:5,orbit:5,regen:5,luck:5};
+{id:'luck',name:'Dumpster luck',description:'Each rank adds a 12% chance for extra experience and health from trash.',icon:'✧'},
+{id:'acorn',name:'Acorn barrage',description:'Fire fast enchanted acorns at approaching hunters.',icon:'🌰'},
+{id:'foxfire',name:'Foxfire lantern',description:'Kindle a pool of spirit flame under distant hunters, burning them as they pass through.',icon:'♨'},
+{id:'bramble',name:'Bramble trail',description:'While running, leave thorn seeds that burst when hunters step near them.',icon:'❋'},
+{id:'moonbeam',name:'Moonbeam',description:'Fire a piercing beam of moonlight through a line of hunters.',icon:'☾'}];
+const caps={claws:7,stink:6,speed:6,coat:5,magnet:7,spark:5,orbit:5,regen:5,luck:5,acorn:5,foxfire:5,bramble:5,moonbeam:5};
 const evolutionDefs=[
 {id:'storm',name:'Stinkstorm',icon:'☄',minLevel:6,requires:{stink:3,claws:2},description:'Fart boosts erupt in a damaging shockwave and leave larger, lingering clouds.'},
 {id:'whirl',name:'Whisker Whirl',icon:'✺',minLevel:6,requires:{claws:3,speed:2},description:'Claws spin through every nearby enemy with greater reach, damage and attack speed.'},
@@ -502,7 +507,11 @@ const evolutionDefs=[
 {id:'meteor',name:'Trash Meteor',icon:'☄',minLevel:7,requires:{orbit:3,stink:2},description:'Boosts explode into a large stunning ring, dealing 80 + 15 damage per bottle-cap rank.'},
 {id:'firelight',name:'Lantern Heart',icon:'♨',minLevel:7,requires:{regen:3,coat:2},description:'Your pocket lantern pulses health and grants brief invulnerability; the blessing weakens in later waves.'},
 {id:'shatter',name:'Moonblade Carousel',icon:'◉',minLevel:7,requires:{orbit:3,speed:2},description:'Three extra blades spin in two wider rings, hit faster and deal +18 damage.'},
-{id:'feast',name:'Midnight Feast',icon:'✧',minLevel:7,requires:{luck:3,magnet:2},description:'Every scrap restores health and grants extra experience.'}
+{id:'feast',name:'Midnight Feast',icon:'✧',minLevel:7,requires:{luck:3,magnet:2},description:'Every scrap restores health and grants extra experience.'},
+{id:'staracorn',name:'Starfall Acorns',icon:'✶',minLevel:8,requires:{acorn:3,spark:2},description:'Fire an extra golden acorn. Every acorn pierces up to three hunters and deals extra damage.'},
+{id:'ghostlight',name:'Ghostlight Grove',icon:'♨',minLevel:8,requires:{foxfire:3,regen:2},description:'Spirit flames last longer, grow wider, and deal more damage every pulse.'},
+{id:'wildthorns',name:'Bramble Stampede',icon:'❋',minLevel:8,requires:{bramble:3,speed:2},description:'Sow seeds more often while running; larger thornbursts deal extra damage.'},
+{id:'eclipse',name:'Lunar Eclipse',icon:'☾',minLevel:9,requires:{moonbeam:3,orbit:2},description:'Cast two wider moonbeams at different directions, with extra damage and a shorter cooldown.'}
 ];
 const rankMet=u=>Object.entries(u.requires).every(([id,rank])=>upgrades[id]>=rank);
 const readyEvolution=u=>!evolutions.has(u.id)&&level>=u.minLevel&&rankMet(u);
@@ -512,6 +521,13 @@ function upgradeDisplayName(u){return u.name}
 function upgradeDescription(u,rank=(upgrades[u.id]||0)+1){
  if(u.id==='spark'&&!u.requires)return sparkDamage(rank)+' damage every '+sparkInterval(rank).toFixed(2)+'s · '+sparkRange(rank)+' range · '+sparkTargets(rank)+' target'+(sparkTargets(rank)>1?'s':'');
  if(u.id==='orbit'&&!u.requires)return orbitCount(rank)+' orbiting caps · '+orbitDamage(rank)+' damage per hit · '+orbitRadius(0,rank)+' radius';
+ if(!u.requires&&['acorn','foxfire','bramble','moonbeam'].includes(u.id)){
+  const w=wildStats(u.id,rank);
+  if(u.id==='acorn')return w.count+' acorn'+(w.count>1?'s':'')+' · '+w.damage+' damage each · '+w.interval.toFixed(2)+'s cooldown · '+w.pierce+' hit'+(w.pierce>1?'s':'')+' per acorn';
+  if(u.id==='foxfire')return w.damage+' damage every 0.5s in a '+w.radius+' radius · '+w.life.toFixed(1)+'s duration';
+  if(u.id==='bramble')return w.damage+' damage per thornburst · '+w.radius+' radius · seed every '+w.spacing+' distance moved';
+  return w.damage+' damage per hunter · '+w.range+' range · '+w.interval.toFixed(1)+'s cooldown';
+ }
  if(u.id==='regen'&&!u.requires)return (4+rank*2.5).toFixed(1)+' base health every '+Math.max(3.4,6.5-rank*.55).toFixed(1)+'s · healing weakens in later waves.';
  return u.description;
 }
@@ -684,6 +700,58 @@ function updatePowerAndCatcher(dt){shield=Math.max(0,shield-dt);turbo=Math.max(0
 }
 function hitEnemy(e,damage,stun=.1){if(e===catcher)hitCatcher(damage,stun);else hitPatrol(e,damage,stun)}
 function nearbyEnemies(range){return [...patrols,...(catcher?[catcher]:[])].filter(e=>dist(e,player)<range).sort((a,b)=>dist(a,player)-dist(b,player))}
+// Four original forest weapons. Travel and per-cast hit sets give every weapon a separate role.
+function wildStats(id,r=upgrades[id]){
+ if(id==='acorn'){const e=evolutions.has('staracorn');return {damage:30+14*r+(e?25:0),count:1+Math.floor(r/2)+(e?1:0),interval:Math.max(.72,1.85-r*.15-(e?.2:0)),range:365+32*r+(e?60:0),pierce:e?3:1}}
+ if(id==='foxfire'){const e=evolutions.has('ghostlight');return {damage:12+7*r+(e?14:0),radius:58+8*r+(e?25:0),life:e?4.5:3,interval:Math.max(2.2,4.1-r*.23),range:330+26*r}}
+ if(id==='bramble'){const e=evolutions.has('wildthorns');return {damage:44+18*r+(e?40:0),radius:51+8*r+(e?25:0),spacing:Math.max(55,155-r*12-(e?28:0)),life:e?7:5}}
+ const e=evolutions.has('eclipse');return {damage:55+25*r+(e?40:0),range:380+30*r+(e?75:0),width:22+3*r+(e?18:0),interval:Math.max(2.8,5.8-r*.39-(e?.65:0)),count:e?2:1,targets:4+r+(e?2:0)}
+}
+function launchAcorns(w,targets){
+ for(let i=0;i<w.count;i++){
+  const e=targets[i%targets.length],offset=i>=targets.length?(Math.ceil(i/targets.length)%2?1:-1)*.035*Math.ceil(i/(2*targets.length)):0,angle=Math.atan2(e.y-player.y,e.x-player.x)+offset;acornShots.push({x:player.x,y:player.y,dx:Math.cos(angle),dy:Math.sin(angle),remaining:w.range,damage:w.damage,pierce:w.pierce,hit:new Set(),gold:w.pierce>1});
+ }
+ if(acornShots.length>32)acornShots.splice(0,acornShots.length-32);
+}
+function castMoonbeam(w,targets){
+ const hit=new Set(),angles=[];
+ for(const e of targets){
+  const a=Math.atan2(e.y-player.y,e.x-player.x);if(angles.some(b=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<.5))continue;angles.push(a);if(angles.length>=w.count)break;
+ }
+ for(const angle of angles){
+  const dx=Math.cos(angle),dy=Math.sin(angle);moonBeams.push({x:player.x,y:player.y,dx,dy,range:w.range,width:w.width,life:.35,max:.35,evolved:w.count>1});
+  let n=0;for(const e of targets){if(hit.has(e))continue;const x=e.x-player.x,y=e.y-player.y,forward=x*dx+y*dy,lateral=Math.abs(x*dy-y*dx);if(forward<0||forward>w.range||lateral>w.width+bodyRadius(e))continue;
+   hit.add(e);hitEnemy(e,w.damage,.16);if(++n>=w.targets)break;
+  }
+ }
+}
+function updateWildMagic(dt){
+ for(const id of Object.keys(wildTimers))wildTimers[id]-=dt;
+ if(upgrades.acorn&&wildTimers.acorn<=0){const w=wildStats('acorn'),targets=nearbyEnemies(w.range);if(targets.length){launchAcorns(w,targets);wildTimers.acorn=w.interval}}
+ if(upgrades.foxfire&&wildTimers.foxfire<=0){const w=wildStats('foxfire'),e=nearbyEnemies(w.range)[0];if(e){foxfirePatches.push({x:e.x,y:e.y,life:w.life,max:w.life,radius:w.radius,damage:w.damage,pulse:.25});wildTimers.foxfire=w.interval;if(foxfirePatches.length>4)foxfirePatches.shift()}}
+ if(upgrades.moonbeam&&wildTimers.moonbeam<=0){const w=wildStats('moonbeam'),targets=nearbyEnemies(w.range);if(targets.length){castMoonbeam(w,targets);wildTimers.moonbeam=w.interval}}
+ if(upgrades.bramble){const w=wildStats('bramble');
+  if(brambleOrigin){brambleTravel+=dist(player,brambleOrigin);if(brambleTravel>=w.spacing){brambleTravel%=w.spacing;brambleSeeds.push({x:brambleOrigin.x,y:brambleOrigin.y,life:w.life,max:w.life,radius:w.radius,damage:w.damage});if(brambleSeeds.length>18)brambleSeeds.shift()}}
+  brambleOrigin={x:player.x,y:player.y};
+ }else{brambleOrigin=null;brambleTravel=0}
+ for(const shot of acornShots){
+  const speed=Math.min(shot.remaining,760*dt);shot.x+=shot.dx*speed;shot.y+=shot.dy*speed;shot.remaining-=speed;
+  if(insideObstacle(shot,5)){shot.remaining=0;continue}
+  for(const e of [...patrols,...(catcher?[catcher]:[])]){if(shot.pierce<=0||shot.hit.has(e)||dist(shot,e)>bodyRadius(e)+7)continue;shot.hit.add(e);shot.pierce--;hitEnemy(e,shot.damage,.10);burst(shot.x,shot.y,'#e9c88c')}
+ }
+ acornShots=acornShots.filter(a=>a.remaining>0&&a.pierce>0&&a.x>=0&&a.x<=W&&a.y>=0&&a.y<=H);
+ for(const patch of foxfirePatches){patch.life-=dt;patch.pulse-=dt;if(patch.life>0&&patch.pulse<=0){patch.pulse+=.5;for(const e of [...patrols,...(catcher?[catcher]:[])])if(dist(e,patch)<patch.radius)hitEnemy(e,patch.damage,0)}}
+ foxfirePatches=foxfirePatches.filter(p=>p.life>0);
+ for(const seed of brambleSeeds){seed.life-=dt;if(seed.life<=0)continue;const enemies=[...patrols,...(catcher?[catcher]:[])];if(enemies.some(e=>dist(e,seed)<38)){seed.life=0;for(const e of enemies)if(dist(e,seed)<seed.radius)hitEnemy(e,seed.damage,.22);novaRings.push({x:seed.x,y:seed.y,r:seed.radius,life:.45,max:.45,color:'#b9e796'});burst(seed.x,seed.y,'#abd680')}}
+ brambleSeeds=brambleSeeds.filter(s=>s.life>0);
+ for(const b of moonBeams)b.life-=dt;moonBeams=moonBeams.filter(b=>b.life>0);
+}
+function drawWildMagic(){
+ for(const p of foxfirePatches){if(!visible(p,p.radius))continue;ctx.save();ctx.globalAlpha=clamp(p.life/.7,0,1);glow(p.x,p.y,p.radius,'#df9a7255');ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);ctx.strokeStyle='#f6bd8788';ctx.lineWidth=1.6;ctx.stroke();for(let i=0;i<6;i++){const a=i*Math.PI/3,rad=p.radius*.54;const x=p.x+Math.cos(a)*rad,y=p.y+Math.sin(a)*rad;ellipse(x,y-5-Math.sin(time*5+i)*2,4.5,8,'#fcd19caa');ellipse(x,y-5,2.3,5,'#ffe4b5')}ctx.restore()}
+ for(const seed of brambleSeeds){if(!visible(seed))continue;ctx.save();ctx.globalAlpha=clamp(seed.life/.6,0,1);ellipse(seed.x,seed.y,12,7,'#273f38');for(let i=0;i<5;i++){const a=i*Math.PI*2/5;line(seed.x,seed.y,seed.x+Math.cos(a)*15,seed.y+Math.sin(a)*11,'#c4e59b',2)}ellipse(seed.x,seed.y,4,4,'#e3d998');ctx.restore()}
+ for(const a of acornShots){if(!visible(a))continue;ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(a.dy,a.dx));glow(0,0,17,a.gold?'#ffe6aa70':'#b9d6a055');line(-19,0,-5,0,a.gold?'#ffe1a5':'#b3d59e',3);ellipse(0,0,8,5,a.gold?'#ffdc81':'#d9ad72');ellipse(-4,0,4,5,'#67825b');ctx.restore()}
+ for(const b of moonBeams){ctx.save();ctx.globalAlpha=clamp(b.life/b.max,0,1);ctx.lineCap='round';line(b.x,b.y,b.x+b.dx*b.range,b.y+b.dy*b.range,b.evolved?'#d0aaff55':'#b9dcff55',b.width*2);line(b.x,b.y,b.x+b.dx*b.range,b.y+b.dy*b.range,'#e6eeffbb',b.width*.7);line(b.x,b.y,b.x+b.dx*b.range,b.y+b.dy*b.range,'#fff5e5',2.4);ctx.restore()}
+}
 function updateMagic(dt){
  abilityTimer-=dt;regenTimer-=dt;orbitAngle+=dt*(evolutions.has('shatter')?4.4:2.8);
  if(upgrades.spark&&abilityTimer<=0){
@@ -703,8 +771,10 @@ function updateMagic(dt){
  for(const b of bolts)b.life-=dt;bolts=bolts.filter(b=>b.life>0);
  for(const n of novaRings)n.life-=dt;novaRings=novaRings.filter(n=>n.life>0);
  for(const [e,t] of orbitHits)if(time-t>1.2)orbitHits.delete(e);
+ updateWildMagic(dt);
 }
 function drawMagic(){
+ drawWildMagic();
  if(upgrades.orbit){const number=orbitCount();for(let i=0;i<number;i++){const a=orbitAngle+i*Math.PI*2/number,rad=orbitRadius(i),x=player.x+Math.cos(a)*rad,y=player.y+Math.sin(a)*rad;ctx.save();ctx.translate(x,y);ctx.rotate(a);ellipse(0,0,10,7,evolutions.has('shatter')?'#bfe8ff':'#c7d48d');ellipse(0,0,6,4,'#435454');line(-7,0,7,0,'#f8edc4',2);ctx.restore()}}
  for(const b of bolts){ctx.save();ctx.globalAlpha=clamp(b.life/.23,0,1);ctx.strokeStyle=b.color;ctx.lineWidth=evolutions.has('thunder')?4:2;ctx.beginPath();ctx.moveTo(b.a.x,b.a.y);for(let i=1;i<5;i++){const t=i/5;ctx.lineTo(b.a.x+(b.b.x-b.a.x)*t+Math.sin(i*7+time*50)*10,b.a.y+(b.b.y-b.a.y)*t+Math.cos(i*5+time*50)*10)}ctx.lineTo(b.b.x,b.b.y);ctx.stroke();ctx.restore()}
  for(const n of novaRings){ctx.save();ctx.globalAlpha=n.life/n.max;ctx.lineWidth=5;ctx.strokeStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,Math.max(5,n.r*(1-n.life/n.max)),0,Math.PI*2);ctx.stroke();ctx.restore()}
