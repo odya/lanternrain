@@ -99,7 +99,40 @@ const readyEvolution=u=>!evolutions.has(u.id)&&level>=u.minLevel&&rankMet(u);
 const rankText=u=>Object.entries(u.requires).map(([id,rank])=>upgradeDefs.find(d=>d.id===id).name+' '+Math.min(upgrades[id],rank)+'/'+rank).join(' + ');
 function updateEvolutionHUD(){const el=$('evolutionStatus');el.hidden=evolutions.size===0;el.textContent=evolutionDefs.filter(u=>evolutions.has(u.id)).map(u=>u.icon+' '+u.name).join(' · ')}
 function renderRecipes(){const list=$('recipeList');list.replaceChildren();for(const u of evolutionDefs){const row=document.createElement('div'),name=document.createElement('b'),requirements=document.createElement('span');row.className='recipe'+(evolutions.has(u.id)?' mastered':readyEvolution(u)?' available':'');name.textContent=u.icon+' '+u.name+(evolutions.has(u.id)?' · Active':readyEvolution(u)?' · Ready':'');requirements.textContent=evolutions.has(u.id)?u.description:rankText(u)+(level<u.minLevel?' · LV '+u.minLevel:'');row.append(name,requirements);list.append(row)}}
-function selectUpgrade(i,focus=true){if(state!=='upgrade'||!levelChoices.length)return;selectedUpgrade=(i+levelChoices.length)%levelChoices.length;for(let j=0;j<3;j++){const card=$('upgrade'+j);card.classList.toggle('selected',j===selectedUpgrade);card.setAttribute('aria-pressed',String(j===selectedUpgrade));card.tabIndex=j===selectedUpgrade?0:-1}if(focus)$('upgrade'+selectedUpgrade).focus()}
+let lastUpgradeNavAt=-Infinity;
+function selectUpgrade(i,focus=true){
+ if(state!=='upgrade'||!levelChoices.length)return;
+ selectedUpgrade=((i%levelChoices.length)+levelChoices.length)%levelChoices.length;
+ for(let j=0;j<3;j++){
+  const card=$('upgrade'+j),selected=j===selectedUpgrade;
+  card.classList.toggle('selected',selected);
+  card.setAttribute('aria-pressed',String(selected));
+  card.tabIndex=selected?0:-1;
+ }
+ $('upgradeSelection').textContent='Selected: '+levelChoices[selectedUpgrade].name+' ('+(selectedUpgrade+1)+' / '+levelChoices.length+')';
+ if(focus)$('upgrade'+selectedUpgrade).focus();
+}
+const upgradePhysicalKeys={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'arrowup',ArrowLeft:'arrowleft',ArrowDown:'arrowdown',ArrowRight:'arrowright',Enter:'enter',NumpadEnter:'enter'};
+function handleUpgradeKey(e){
+ const key=upgradePhysicalKeys[e.code]??String(e.key||'').toLowerCase();
+ const direction=['w','a','arrowup','arrowleft'].includes(key)?-1:['s','d','arrowdown','arrowright'].includes(key)?1:0;
+ if(direction||['enter','1','2','3','tab',' ','escape'].includes(key)){
+  e.preventDefault();
+  e.stopImmediatePropagation?.();
+ }
+ if(direction){
+  const now=Number.isFinite(e.timeStamp)?e.timeStamp:Date.now();
+  // Held movement keys still navigate, at a controlled rate.
+  if(!e.repeat||now-lastUpgradeNavAt>=130){lastUpgradeNavAt=now;selectUpgrade(selectedUpgrade+direction)}
+ }else if(key==='enter'){
+  if(!e.repeat)chooseUpgrade();
+ }else if(['1','2','3'].includes(key)){
+  if(levelChoices[Number(key)-1])selectUpgrade(Number(key)-1);
+ }else if(key==='tab'){
+  if(document.activeElement===$('upgradeConfirm'))$('upgrade'+selectedUpgrade).focus();
+  else $('upgradeConfirm').focus();
+ }
+}
 function showUpgrade(){
  if(state!=='playing'||xp<xpGoal)return;
  state='upgrade';$('pause').disabled=true;$('reset').disabled=true;keys.clear();target=null;xp-=xpGoal;level++;xpGoal=6+Math.floor((level-1)*3);
@@ -110,7 +143,7 @@ function showUpgrade(){
  if(levelChoices.length<3)levelChoices.push({id:'heal',name:'Warm snack',description:'Restore 35 warmth immediately.',icon:'♥'});
  $('upgradeTitle').textContent='Level '+level+'!';
  for(let i=0;i<3;i++){const u=levelChoices[i],card=$('upgrade'+i);card.hidden=!u;if(!u)continue;card.classList.toggle('is-evolution',!!u.requires);$('upgradeIcon'+i).textContent=u.icon;$('upgradeName'+i).textContent=u.name;$('upgradeDesc'+i).textContent=u.description;$('upgradeRank'+i).textContent=u.requires?'✦ Evolution unlocked':u.id==='heal'?'Recovery':'Rank '+(upgrades[u.id]+1)+' / '+caps[u.id]}
- renderRecipes();$('upgradeOverlay').hidden=false;selectUpgrade(0);updateHUD();updateBoostUI();updateAttackUI();tone(784,.35,.09)
+ renderRecipes();$('upgradeOverlay').hidden=false;lastUpgradeNavAt=-Infinity;selectUpgrade(0);updateHUD();updateBoostUI();updateAttackUI();tone(784,.35,.09)
 }
 function chooseUpgrade(i=selectedUpgrade){
  if(state!=='upgrade'||!levelChoices[i])return;
@@ -158,17 +191,8 @@ document.addEventListener('visibilitychange',()=>{prev=0;lastDraw=0;keys.clear()
 function togglePause(){if(state==='playing'){state='paused';updateBoostUI();updateAttackUI();overlay('Rest a<br><em>little</em>','Take your time. The catcher can wait.','Keep exploring','Press Escape to resume.');$('pause').innerHTML='▶ <span>Resume</span>'}else if(state==='paused'){state='playing';updateBoostUI();updateAttackUI();$('overlay').classList.add('hidden');$('pause').innerHTML='Ⅱ <span>Pause</span>';canvas.focus();startAudio()}}
 $('start').addEventListener('click',()=>state==='paused'?togglePause():startGame());$('pause').addEventListener('click',togglePause);$('reset').addEventListener('click',startGame);
 window.addEventListener('keydown',e=>{
-if(state==='upgrade'){
- const key=e.key.toLowerCase();
- if(['w','a','arrowup','arrowleft'].includes(key)){e.preventDefault();if(!e.repeat)selectUpgrade(selectedUpgrade-1)}
- else if(['s','d','arrowdown','arrowright'].includes(key)){e.preventDefault();if(!e.repeat)selectUpgrade(selectedUpgrade+1)}
- else if(key==='enter'){e.preventDefault();if(!e.repeat)chooseUpgrade()}
- else if(['1','2','3'].includes(key)){e.preventDefault();if(levelChoices[Number(key)-1])selectUpgrade(Number(key)-1)}
- else if(key==='tab'){e.preventDefault();if(document.activeElement===$('upgradeConfirm'))$('upgrade'+selectedUpgrade).focus();else $('upgradeConfirm').focus()}
- else if(key===' '||key==='escape'){e.preventDefault()}
- return
-}
-if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(e.key.toLowerCase())&&state==='playing'&& !['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(e.key.toLowerCase())}if(e.code==='Space'&&state==='playing'&&!e.repeat&&!['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();activateBoost()}if(e.key.toLowerCase()==='e'&&state==='playing'&&!e.repeat&&!['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();claw()}if(e.key==='Escape')togglePause()});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
+if(state==='upgrade'){handleUpgradeKey(e);return}
+if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(e.key.toLowerCase())&&state==='playing'&& !['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(e.key.toLowerCase())}if(e.code==='Space'&&state==='playing'&&!e.repeat&&!['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();activateBoost()}if(e.key.toLowerCase()==='e'&&state==='playing'&&!e.repeat&&!['INPUT','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();claw()}if(e.key==='Escape')togglePause()},true);window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 canvas.addEventListener('pointerdown',e=>{if(state!=='playing')return;let rect=canvas.getBoundingClientRect();target={x:(e.clientX-rect.left)*W/rect.width,y:(e.clientY-rect.top)*H/rect.height};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(e.buttons&&state==='playing'){let rect=canvas.getBoundingClientRect();target={x:(e.clientX-rect.left)*W/rect.width,y:(e.clientY-rect.top)*H/rect.height}}});
 /* Gentle original celesta-style loop, rain texture, and accessible master volume. */
 let hoverMuted=false,ac=null,master=null,volume=.45,lastVolume=.45,musicInterval=null;
