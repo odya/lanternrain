@@ -84,8 +84,9 @@ function saveProfile(){writeStorage('lantern-rain-profile-v1',profile)}
 function earnCoins(n){n=Math.max(0,Math.floor(n));profile.coins+=n;runCoins+=n;saveProfile();updateWallet()}
 function updateWallet(){$('coinCount').textContent=profile.coins;$('shopWallet').textContent=profile.coins+' ◈'}
 function announce(icon,name,description,kind='ABILITY UPGRADED'){
- $('flashIcon').textContent=icon;$('flashName').textContent=name;$('flashDesc').textContent=description;$('flashType').textContent=kind;$('upgradeFlash').hidden=false;flashTimer=kind==='SECRET EVOLUTION'?3.5:2.2;flashKind=kind; if(kind==='SECRET EVOLUTION'){tone(659,.3,.08);tone(988,.5,.065,ac?ac.currentTime+.14:null)}
+ $('flashIcon').textContent=icon;$('flashName').textContent=name;$('flashDesc').textContent=description;$('flashType').textContent=kind;$('upgradeFlash').hidden=false;flashTimer=kind==='SECRET EVOLUTION'?1.6:kind==='DISTRICT DISCOVERED'?2.2:1;flashKind=kind; if(kind==='SECRET EVOLUTION'){tone(659,.3,.08);tone(988,.5,.065,ac?ac.currentTime+.14:null)}
 }
+function clearAnnouncement(){flashTimer=0;$('upgradeFlash').hidden=true}
 function discoverZone(){const id=zoneAt(player);if(id===lastDistrict)return;lastDistrict=id;currentZone=id;$('districtName').textContent=zones[id].name;if(!visited.has(id)){visited.add(id);$('districtCount').textContent=visited.size+' / '+zones.length+' explored';if(visited.size>1){announce('✧',zones[id].name,'New territory · exploration bonus added to your score','DISTRICT DISCOVERED')}}}
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function path(points,fill,stroke,width=1){ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
@@ -139,7 +140,19 @@ function drawRaccoon(x,y,face=1,walking=0,hero=false){
 function makeLayer(w,h,paint){const layer=document.createElement('canvas');layer.width=w;layer.height=h;const old=ctx;ctx=layer.getContext('2d');paint();ctx=old;return layer}
 const scenery=zones.map(z=>makeLayer(ZW,ZH,()=>drawDistrict(z)));
 const foodGlow=makeLayer(56,56,()=>glow(28,28,28,'#ffd78565'));
-const foodSprites=[0,1,2,3].map(type=>makeLayer(40,40,()=>{let x=20,y=20;ctx.save();ctx.translate(x,y);if(type===0){path([[-11,-6],[11,-6],[0,13]],'#e6bd67','#855b37',1.4);line(-12,-7,12,-7,'#bb8150',5);ellipse(-3,-1,2.3,2.3,'#bd6655');ellipse(4,2,2.1,2.1,'#be6656')}else if(type===1){ellipse(-5,0,7,9,'#d66762');ellipse(5,0,7,9,'#df7667');path([[-6,-8],[6,-8],[4,-2],[6,7],[-6,7],[-4,-2]],'#f5dfb0');line(0,-8,3,-13,'#6a7950',2);ellipse(5,-12,4,2,'#86a568')}else if(type===2){path([[-12,6],[-12,0],[0,-10],[12,0],[12,6]],'#cf9b5d','#885f40',1);path([[-10,0],[0,-8],[10,0]],'#f7d49b');line(-11,2,11,2,'#89a45b',3);line(-10,5,10,5,'#d88661',2)}else{ellipse(0,1,11,9,'#cf9f69');ellipse(0,1,8.5,6.7,'#ecbf85');ellipse(-4,-1,2,2,'#885f49');ellipse(4,3,1.8,1.8,'#885f49');ellipse(3,-4,1.5,1.5,'#885f49')}ctx.restore()}));
+// A bitten apple has only the red peel at either end and an exposed, narrow core.
+function drawAppleCore(){
+ ctx.beginPath();ctx.moveTo(-11,-7);ctx.bezierCurveTo(-13,-13,-5,-15,0,-12);ctx.bezierCurveTo(6,-15,13,-12,11,-7);
+ ctx.bezierCurveTo(5,-6,3,-2,4,2);ctx.bezierCurveTo(5,6,8,7,11,9);
+ ctx.bezierCurveTo(12,14,5,15,0,12);ctx.bezierCurveTo(-6,15,-13,13,-11,8);
+ ctx.bezierCurveTo(-6,6,-4,2,-5,-1);ctx.bezierCurveTo(-6,-4,-8,-6,-11,-7);ctx.closePath();
+ ctx.fillStyle='#ffe9bb';ctx.fill();ctx.strokeStyle='#805542';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-11,-7);ctx.bezierCurveTo(-13,-13,-5,-15,0,-12);ctx.bezierCurveTo(6,-15,13,-12,11,-7);ctx.quadraticCurveTo(0,-4,-11,-7);ctx.closePath();ctx.fillStyle='#e36c61';ctx.fill();
+ ctx.beginPath();ctx.moveTo(-11,8);ctx.quadraticCurveTo(0,5,11,9);ctx.bezierCurveTo(12,14,5,15,0,12);ctx.bezierCurveTo(-6,15,-13,13,-11,8);ctx.closePath();ctx.fillStyle='#c95151';ctx.fill();
+ line(0,-12,2,-17,'#79563b',2.3);ellipse(-1.5,-1.7,1.25,2.1,'#80583c');ellipse(1.8,2,1.1,1.8,'#9a6b43');
+ line(-8,-10,-4,-11,'#ffa291',1.2);
+}
+const foodSprites=[0,1,2,3].map(type=>makeLayer(40,40,()=>{let x=20,y=20;ctx.save();ctx.translate(x,y);if(type===0){path([[-11,-6],[11,-6],[0,13]],'#e6bd67','#855b37',1.4);line(-12,-7,12,-7,'#bb8150',5);ellipse(-3,-1,2.3,2.3,'#bd6655');ellipse(4,2,2.1,2.1,'#be6656')}else if(type===1){drawAppleCore()}else if(type===2){path([[-12,6],[-12,0],[0,-10],[12,0],[12,6]],'#cf9b5d','#885f40',1);path([[-10,0],[0,-8],[10,0]],'#f7d49b');line(-11,2,11,2,'#89a45b',3);line(-10,5,10,5,'#d88661',2)}else{ellipse(0,1,11,9,'#cf9f69');ellipse(0,1,8.5,6.7,'#ecbf85');ellipse(-4,-1,2,2,'#885f49');ellipse(4,3,1.8,1.8,'#885f49');ellipse(3,-4,1.5,1.5,'#885f49')}ctx.restore()}));
 const dropGlow=makeLayer(52,52,()=>glow(26,26,26,'#a5d8ff40'));
 const vignette=makeLayer(VW,VH,()=>{let v=ctx.createRadialGradient(VW/2,VH/2,260,VW/2,VH/2,850);v.addColorStop(0,'transparent');v.addColorStop(1,'#07162084');ctx.fillStyle=v;ctx.fillRect(0,0,VW,VH)});
 function impactVignette(color){return makeLayer(VW,VH,()=>{const g=ctx.createRadialGradient(VW/2,VH/2,VH*.27,VW/2,VH/2,VW*.57);g.addColorStop(0,'transparent');g.addColorStop(.62,'transparent');g.addColorStop(1,color);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)})}
@@ -224,7 +237,7 @@ function updateHUD(){const rounded=Math.round(health);if(count!==hudCache.count)
 const elapsed=Math.floor(time),stamp=level+'|'+xp+'|'+xpGoal+'|'+wave+'|'+elapsed;if(stamp!==hudCache.progress){hudCache.progress=stamp;$('levelText').textContent='LV '+level;$('waveText').textContent='Wave '+wave+' · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');$('xpText').textContent=Math.min(xp,xpGoal)+' / '+xpGoal;$('xpFill').style.transform='scaleX('+clamp(xp/xpGoal,0,1)+')';$('xpMeter').setAttribute('aria-valuemax',xpGoal);$('xpMeter').setAttribute('aria-valuenow',Math.min(xp,xpGoal))}}
 function initialize(){coinDrops=[];runCoins=0;runRecorded=false;flashTimer=0;$('upgradeFlash').hidden=true;abilityTimer=0;regenTimer=0;orbitAngle=0;orbitHits.clear();bolts=[];novaRings=[];patrols=[];level=1;xp=0;xpGoal=6;patrolTimer=1.1;autoTimer=0;autoFlash=0;nextBossTime=35;upgrades={claws:0,stink:0,speed:0,coat:0,magnet:0,spark:0,orbit:0,regen:0,luck:0};levelChoices=[];selectedUpgrade=0;evolutions.clear();stormFlash=0;tornadoTimer=0;updateEvolutionHUD();wave=1;lastWave=0;damageFlash=0;damagePop=null;hitReact=0;hitCue=0;hitType='hunter';clearHitCue();$('upgradeOverlay').hidden=true;count=0;health=100;time=0;lastHit=-10;boostCooldown=0;boosting=0;puffs=[];catcher=null;power=null;shield=0;turbo=0; caughtCooldown=0;bossKills=0;nextBossAt=12;clawCooldown=0;clawFlash=0;boostSerial=0;defeatedSprite=null;updateBossUI();updateAttackUI();$('powerStatus').textContent='';lastMoveX=1;lastMoveY=0;player.x=600;player.y=425;player.walk=0;drops=[];bugs=[];particles=[];target=null;setCamera();visited.clear();lastDistrict=-1;discoverZone();updateHUD()}
 function startGame(){if(state==='playing'||state==='paused')recordRun();showHome('play');initialize();keys.clear();state='playing';for(let i=0;i<3;i++)spawnPatrol(250,420);$('overlay').classList.add('hidden');$('pause').disabled=false;$('reset').disabled=false;$('pause').innerHTML='Ⅱ <span>Pause</span>';canvas.focus();startAudio();updateBoostUI();msg('Defeat hunters, collect their trash, and use claws to escape crowds!');updateAttackUI()}
-function overlay(title,description,button,help){$('overlayTitle').innerHTML=title;$('overlayText').textContent=description;$('start').innerHTML=button+' <span>✦</span>';$('startHelp').textContent=help;$('overlay').classList.remove('hidden')}
+function overlay(title,description,button,help){clearAnnouncement();$('overlayTitle').innerHTML=title;$('overlayText').textContent=description;$('start').innerHTML=button+' <span>✦</span>';$('startHelp').textContent=help;$('overlay').classList.remove('hidden')}
 function finish(){clearHitCue();recordRun();showHome('play');state='lost';updateBoostUI();updateAttackUI();if(count>best){best=count;try{localStorage.setItem('lantern-rain-snack-best',best)}catch{}}updateHUD();$('pause').disabled=true;overlay('Cornered<br><em>at last</em>','You reached level '+level+', survived '+Math.floor(time)+'s and collected '+count+' pieces of trash. Beat your high score!','Play again','Your best: '+best+' trash');tone(220,.45,.11)}
 const BOOST_COOLDOWN=2.8, BOOST_TIME=.27, BOOST_SPEED=545;
 function boostDelay(){return Math.max(.85,BOOST_COOLDOWN-upgrades.stink*.25-(evolutions.has("storm")?.45:0))}
@@ -319,7 +332,7 @@ function handleUpgradeKey(e){
 }
 function showUpgrade(){
  if(state!=='playing'||xp<xpGoal)return;
- state='upgrade';$('homeBtn').disabled=true;$('pause').disabled=true;$('reset').disabled=true;keys.clear();target=null;xp-=xpGoal;level++;xpGoal=6+Math.floor((level-1)*3);
+ state='upgrade';clearAnnouncement();$('homeBtn').disabled=true;$('pause').disabled=true;$('reset').disabled=true;keys.clear();target=null;xp-=xpGoal;level++;xpGoal=6+Math.floor((level-1)*3);
  const eligible=evolutionDefs.filter(readyEvolution);
  const pool=upgradeDefs.filter(u=>upgrades[u.id]<caps[u.id]).map(u=>({u,order:Math.random()})).sort((a,b)=>a.order-b.order).map(x=>x.u);
  // Every eligible combination is prioritized, and already-maxed skills never reappear.
@@ -420,7 +433,7 @@ function updateTerritory(dt){
  discoverZone();
  patrols=patrols.filter(e=>dist(e,player)<1500);
  for(let i=coinDrops.length-1;i>=0;i--){const c=coinDrops[i],d=dist(c,player);if(d<90&&d>1){const n=Math.min(d,180*dt);c.x+=(player.x-c.x)/d*n;c.y+=(player.y-c.y)/d*n}if(d<30){coinDrops.splice(i,1);earnCoins(c.value);tone(1047,.12,.045);burst(c.x,c.y,'#ffe08a')}}
- if(flashTimer>0){flashTimer-=dt;if(flashTimer<=0)$('upgradeFlash').hidden=true}
+ if(flashTimer>0){flashTimer-=dt;if(flashTimer<=0)clearAnnouncement()}
  updateMagic(dt);
 }
 let miniStamp='';
