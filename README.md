@@ -21,7 +21,7 @@ A tiny raccoon, a sprawling park, and one long rainy night. Follow winding trail
 
 - Explore new districts in the scrolling world and watch your minimap.
 - Defeat hunters to drop trash; collect the scraps for experience and a little health. There are no ambient scraps or passive cold damage.
-- Every wave brings tougher, faster, more numerous hunters, including several boss types. Hunters are solid bodies that can surround or trap the raccoon. Use claws and boost strategically to clear an escape route. Trees, boulders, hedges, benches, logs and ponds also block movement. Decorative rain and lamps do not affect health.
+- Wave-one scouts can be defeated in a single claw hit. Later hunters scale their HP with wave, level and the offensive ability build at the time they spawn; bosses remain tougher. Every wave brings faster, more numerous hunters, including several boss types. Hunters are solid bodies that can surround or trap the raccoon. Use claws and boost strategically to clear an escape route. Trees, boulders, hedges, benches, logs and ponds also block movement. Decorative rain and lamps do not affect health.
 - Level up to strengthen abilities. Some combinations unlock powerful surprise evolutions; recipes are deliberately hidden. The action freezes while you make your choice.
 - Maxed-out abilities do not appear again. Bonus healing, experience and cosmetic coins fill otherwise empty upgrade slots.
 - Collect dropped boss coins to unlock and equip new outfits in the Wardrobe. Clothes do not affect gameplay stats.
