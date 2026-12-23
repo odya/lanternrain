@@ -1,55 +1,46 @@
-# Lantern Rain
+# Lantern Rain — After Hours
 
-**[Play Now — Lantern Rain on GitHub Pages](https://odya.github.io/lanternrain/)**
+**[Play Now — free on GitHub Pages](https://odya.github.io/lanternrain/)**
 
-[Original version (backup)](https://lantern-rain-han.leaflesssunbird8.chatgpt.site/)
-
-A cosy, endless rainy-neighbourhood survival game starring a little raccoon. Collect food scraps, avoid pest-control catchers and rain hazards, warm up on porches, and defeat bosses. Your best snack count is saved locally in your browser.
+A tiny raccoon, a whole neighbourhood, and one long rainy night. Explore nine connected rainy districts in any direction, collect food scraps, fight increasingly dangerous catchers, discover secret ability evolutions, and survive as long as possible. Bosses drop coins that you can collect and spend on purely cosmetic outfits.
 
 ## Controls
 
 | Action | Controls |
 |---|---|
-| Move | WASD / arrow keys, right click a destination, or tap on touch screens |
-| Fart boost | Space, or the boost button |
-| Claw attack | Left click toward an enemy, E, or the attack button; nearby enemies are automatically attacked too |
-| Pause / resume | Escape or the Pause button |
-| Volume | Master volume slider; hover the speaker to temporarily mute, click to toggle |
-| Level-up navigation | WASD / arrows (or click/tap a card to highlight) |
-| Confirm upgrade | Enter or Confirm selection button |
-| Restart | Restart button |
+| Move | WASD / arrow keys; right-click a destination or tap on touch screens |
+| Fart boost | Space or the boost button |
+| Claw attack | Left-click toward an enemy, E, or the attack button; nearby enemies are automatically attacked too |
+| Pause / resume | Escape or Pause |
+| Level-up navigation | WASD / arrows; click or tap a card to highlight |
+| Confirm upgrade | Enter or Confirm selection |
+| Volume | Master volume slider; hover the speaker to temporarily mute or click to toggle |
+| End run and return to menu | Home |
 
-Collect snacks and defeat catchers for experience. Find power-ups, avoid getting caught, and keep your warmth above zero.
+## How to survive
 
-## Ability evolutions
+- Explore new districts in the scrolling world and watch your minimap.
+- Collect food scraps and defeat catchers for experience. Warm porches can turn off, so keep moving.
+- Every wave brings tougher, faster, more numerous hunters, including several boss types.
+- Level up to strengthen abilities. Some combinations unlock powerful surprise evolutions; recipes are deliberately hidden. The action freezes while you make your choice.
+- Maxed-out abilities do not appear again. Bonus food, warmth and cosmetic coins fill otherwise empty upgrade slots.
+- Collect dropped boss coins to unlock and equip new outfits in the Wardrobe. Clothes do not affect gameplay stats.
+- The leaderboard ranks your best ten runs using survival time, snacks, boss defeats and exploration. Coins, outfits, settings and scores are saved in your browser. The leaderboard is **local**, not shared between devices or players.
 
-The game pauses completely while you choose an upgrade. Use WASD to move between options and Enter to confirm before the chase resumes. At player level 6 or higher, reach both required ranks to unlock a special evolution on a level-up. Eligible evolutions are prioritized in the upgrade choices.
+## Development and hosting
 
-| Evolution | Requirements | Effect |
-|---|---|---|
-| Stinkstorm | Extra stinky 3 + Sharp little claws 2 | Boost shockwave and larger lingering fart clouds |
-| Whisker Whirl | Sharp little claws 3 + Quick paws 2 | Faster, wider claw attacks that can hit every nearby enemy |
-| Trash Tornado | Snack sense 3 + Quick paws 2 | Draws scraps in and bursts damaging debris every 3 seconds |
-| Toastie Armor | Fluffy lining 3 + Snack sense 2 | More warmth from snacks, reduced contact damage and no cold movement penalty |
+This is a self-contained, free static HTML, CSS and JavaScript game. No packages, build system, API keys or backend are required. Graphics use Canvas; the audio combines credited music with Web Audio sound effects and rain.
 
-Build combinations within a run; restarting resets your abilities.
+Serve the repository root with a static file server, e.g. `python -m http.server 8000`, and open http://localhost:8000.
 
-## Future changes
+GitHub Pages deploys the `main` branch from the root directory. All asset paths are relative. Make changes on a branch, test, then merge to main after approval for major changes. The commit history preserves earlier versions.
 
-Keep `main` as the stable public version. Test improvements locally or on a separate branch, then commit and merge after checking gameplay. GitHub Pages republishes changes to the configured branch. Major changes should be approved before publication. The commit history preserves earlier working versions.
-
-## Run or deploy
-
-This is a self-contained static HTML, CSS and JavaScript game. No packages, build tools, API keys or backend are required. The game draws its original graphics using Canvas and generates its rain and sound effects using Web Audio.
-
-Serve the repository root with a static file server, for example `python -m http.server 8000`, and open http://localhost:8000 in a browser.
-
-On GitHub Pages, select **Settings → Pages → Deploy from a branch → main → / (root) → Save**. All asset URLs are relative to this directory, so they also work at a repository subpath. The Play Now link above points to the GitHub Pages deployment; the original site remains a backup.
+The [original ChatGPT-hosted game](https://lantern-rain-han.leaflesssunbird8.chatgpt.site/) remains a separate backup.
 
 ## Music credits
 
 - [Wonderful](https://www.scottbuckley.com.au/library/wonderful/) by Scott Buckley.
 - [Goliath](https://www.scottbuckley.com.au/library/goliath/) by Scott Buckley (excerpt).
-- Both tracks are credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and level-adjusted for the game.
+- Both tracks are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and level-adjusted for the game.
 
 The original on-screen credits are preserved. No additional license for the original game code or artwork is assumed by publishing the repository.
