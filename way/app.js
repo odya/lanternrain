@@ -8,7 +8,7 @@ save:'M6 3h12v18l-6-4-6 4z',next:'M9 6l6 6-6 6',go:'M3 12h17m-7-7 7 7-7 7',back:
 const I=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="'+(k==='star'?'#ffd17b':'none')+'"><path d="'+paths[k]+'"/></svg>'
 const btn=(s,a,c='',label='')=>'<button class="'+c+'" onclick="'+a+'" '+(label?'aria-label="'+label+'"':'')+'>'+s+'</button>',esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 let B,sc=[],chap=[],data=JSON.parse(localStorage.getItem('way4')||localStorage.getItem('way1')||'null')||{at:0,won:{},saved:[],size:21},tab=0,side=0,speech,day=new Date().toDateString()
-const save=()=>localStorage.setItem('way4',JSON.stringify(data)),stars=()=>Object.keys(data.won).length
+const save=()=>localStorage.setItem(guided?'way5':'way4',JSON.stringify(data)),stars=()=>Object.keys(data.won).length
 const order=Array.from({length:66},(_,i)=>i),oldOrder=[40,41,42,39,...Array.from({length:23},(_,i)=>43+i),...Array.from({length:39},(_,i)=>i)]
 const mark=['A voice in the wilderness','Jesus is baptised','The wilderness and the Good News','The first disciples','A voice in the synagogue','Healing in Capernaum','A quiet place to pray','A man asks to be healed']
 const mkCh=['The beginning','A crowded house','A divided kingdom','Seeds and a storm','Across the sea','Bread for thousands','What makes us unclean?','Who do you say I am?','On the mountain','The road to Jerusalem','Entering Jerusalem','Questions in the temple','Keep watch','The last supper','The cross','The empty tomb']
@@ -28,7 +28,7 @@ const here=()=>sc[data.at],ids=s=>chap[s.b][s.c],picture=s=>s.b===40&&!s.c&&s.pa
 function page(html,t=-1){anim=null;app.className="";stop();window.world?.pause();modal.close();app.innerHTML=html;tab=t;nav.innerHTML=t<0?'':['Read','Bible','Journal'].map((x,i)=>btn(I(['path','book','save'][i])+x,['home()','library()','journal()'][i],i===t?'on':'')).join('');scrollTo(0,0)}
 function pop(title,s){window.world?.pause();modal.innerHTML='<div class=bar><h2>'+title+'</h2>'+btn(I('close'),'modal.close()','circle','Close')+'</div>'+s;modal.showModal();modal.scrollTop=0}
 function topbar(){return '<header>'+btn(I('sun')+'The Way','home()')+'<div class=flex>'+btn(I('star')+stars(),'journal()','pill gold','View stars')+btn(I('help'),'guide()','circle','Beginner guide')+'</div></header>'}
-function guide(){pop('New to the Bible?',`<p>The Bible is a collection of books. A <b>testament</b> means a covenant, a solemn promise or commitment.</p><h3>Old Testament</h3><p>These 39 books tell of creation, God’s promises to Abraham and his descendants, and Israel’s history. They also contain laws, poetry, wisdom and the words of prophets.</p><h3>New Testament</h3><p>These 27 books begin with four accounts of Jesus’ life, teachings, death and resurrection. They continue with the early church, letters and Revelation.</p><p><b>Where do I start?</b> Mark is the shortest Gospel (account of the good news about Jesus). Mark 1:3 means book of Mark, chapter 1, verse 3.</p><p>The pages follow this edition’s printed order, from Genesis through Revelation. You can start with any book. Tap a miniature to see the verses it illustrates.</p><p>Read aloud or silently, then try the challenge for a star. You can pass and come back. Your place, stars and saved passages stay in this browser.</p><small>Full verse text of the 66-book Protestant edition of the <a href="https://ebible.org/engwebp/">World English Bible Updated</a>, public domain. Other traditions include additional books. Illustrations, titles and game prompts are guides, separate from the translation.</small>`+btn('Start with Mark','read(chap[40][0][0])','primary')+btn('Start with Genesis','read(chap[0][0][0])','primary'))}
+function guide(){pop('New to the Bible?',`<p>The Bible is a collection of books. A <b>testament</b> means a covenant, a solemn promise or commitment.</p><h3>Old Testament</h3><p>These 39 books tell of creation, God’s promises to Abraham and his descendants, and Israel’s history. They also contain laws, poetry, wisdom and the words of prophets.</p><h3>New Testament</h3><p>These 27 books begin with four accounts of Jesus’ life, teachings, death and resurrection. They continue with the early church, letters and Revelation.</p><p><b>Where do I start?</b> Mark is the shortest Gospel (account of the good news about Jesus). Mark 1:3 means book of Mark, chapter 1, verse 3.</p><p>The guided path opens with Mark, Luke and Acts. The menu also has a printed order option, from Genesis through Revelation. You can start with any book. Tap a miniature to see the verses it illustrates.</p><p>Read aloud or silently, then try the challenge for a star. You can pass and come back. Your place, stars and saved passages stay in this browser.</p><small>Full verse text of the 66-book Protestant edition of the <a href="https://ebible.org/engwebp/">World English Bible Updated</a>, public domain. Other traditions include additional books. Illustrations, titles and game prompts are guides, separate from the translation.</small>`+btn('Start with Mark','read(chap[40][0][0])','primary')+btn('Start with Genesis','read(chap[0][0][0])','primary'))}
 function trail(s){return '<div class=trail>'+ids(s).map((i,k)=>btn('<span class=node>'+(data.won[i]?I('tick'):k+1)+'</span><span class=grow>'+esc(sc[i].title===s.name+' '+(s.c+1)?'Passage '+(k+1):sc[i].title)+'<small>'+sc[i].ref+'</small></span>'+I('next'),'read('+i+')','line '+(data.won[i]?'done':i===data.at?'active':''))).join('')+'</div>'}
 function daily(){let n=Object.values(data.won).filter(x=>x===new Date().toDateString()).length;return '<div class=box><div class=flex>'+I('star')+'<b>Today’s quest</b></div><p>'+(n>=3?'Quest complete! '+n+' stars earned today.':'Earn 3 stars at your own pace.')+'</p><div class=track><div style="width:'+Math.min(100,n*100/3)+'%"></div></div>'+Math.min(3,n)+' / 3 stars</div>'}
 const words={'Good News':'The Gospel, the message about Jesus and what God has done through him.','Christ':'A title meaning “anointed one”, equivalent to Messiah.','bapti':'Baptism is a washing with water. In Mark 1, John calls people to turn back to God.','repent':'To turn away from wrongdoing and back to God.','prophet':'Someone who speaks a message from God.','disciple':'A student who follows a teacher and learns their way of life.','synagogue':'A Jewish place of gathering for prayer and the reading of Scripture.','Sabbath':'The weekly day of rest, the seventh day in the Jewish week.','parable':'A short story or comparison used to teach.','covenant':'A solemn commitment that binds people in a relationship.','Pharisee':'A member of a Jewish movement devoted to interpreting and living out the law.','apostle':'Someone sent out on a mission.','grace':'A gift of kindness or favour freely given.','righteous':'Acting rightly and faithfully in relation to God and others.','wilderness':'A remote, sparsely inhabited place.','Yahweh':'God’s personal name in the Hebrew Scriptures, often printed as LORD in English Bibles.','sin':'Thoughts, actions or omissions that go against God’s will.','angel':'A messenger from God.','Gentile':'A person who is not Jewish.','Israel':'The name given to Jacob, also used for his descendants and their nation.','psalm':'A sacred song or poem, often a prayer.','resurrection':'Rising from the dead.','amen':'A way of affirming a prayer or statement, meaning “so be it” or “truly”.'}
@@ -45,11 +45,102 @@ function migrate(){
  data.at=lookup[data.at]??0;data.won=remap(data.won);data.notes=remap(data.notes);data.saved=data.saved.map(i=>lookup[i]);data.leaf=0
  data.offer=true
 }
-function readingOrder(){
- pop('Where to begin?',`<p>This edition follows the 66-book Protestant order of the World English Bible Updated. You can begin anywhere.</p>
- <h3>From the beginning</h3><p>Genesis opens the Old Testament. Read through Malachi, then Matthew through Revelation. The books are grouped by tradition and type of writing. Some cover the same time period.</p>
- `+btn('Begin at Genesis 1','read(0)','primary')+`<br><h3>Meet Jesus first</h3><p>Matthew, Mark, Luke and John are four accounts of Jesus’ life. Matthew opens the New Testament. Mark gets to Jesus’ ministry quickly. Either choice continues in printed order.</p>`+btn('Begin at Matthew 1','read(chap[39][0][0])','choice')+btn('Begin at Mark 1','read(chap[40][0][0])','choice')+btn('Stay at '+here().ref,'modal.close()','text')+'<p><small>Other Christian traditions include additional books. <a href="https://ebible.org/engwebp/" target="_blank" rel="noopener">View this edition’s contents</a></small></p>')
+const guided=localStorage.getItem('wayOrder')!=='printed'
+const route=stages.flatMap(x=>x[2])
+function storyBuild(){
+ sc=[];chap=[]
+ for(let b of route){
+  chap[b]=[]
+  B[b][1].forEach((verses,c)=>{
+   const list=chap[b][c]=[],name=B[b][0]
+   const chapter=chapterInfo(b,c)
+   let scenes=b===40?markScenes[c]:[{...chapter,end:verses.at(-1)[0]}],start=0
+   for(let seg of scenes){
+    let end=verses.findIndex(x=>x[0]===seg.end)+1
+    if(end<=start)throw Error(name+' scene missing')
+    let v=verses.slice(start,end),id=sc.length,ref=name+' '+(c+1)+(b===40?':'+v[0][0]+'–'+seg.end:'')
+    sc.push({id,b,c,ref,name,v,title:seg.title||ref,lead:seg.lead||(!c?lenses[b]:''),plain:seg.plain,part:list.length})
+    list.push(id);start=end
+   }
+   if(start!==verses.length)throw Error('Incomplete chapter')
+  })
+ }
 }
+function findVerse(b,c,v){return chap[b][c].find(i=>sc[i].v.some(row=>row[0]===v))??chap[b][c][0]}
+function loadOrder(){
+ build();migrate()
+ if(!guided)return
+ const previous=sc,archive=localStorage.getItem('way5')
+ storyBuild()
+ if(archive){data=JSON.parse(archive);return}
+ let prior=data,loc=previous[prior.at]
+ data={at:0,won:{},notes:{},size:prior.size||21,saved:[],noArt:prior.noArt,rate:prior.rate,still:prior.still}
+ let dest=k=>{let p=previous[k];return findVerse(p.b,p.c,p.v[0][0])}
+ if(prior.started){data.previous=dest(prior.at);data.oldRef=loc.ref}
+ for(let k of prior.saved)if(previous[k]&&!data.saved.includes(dest(k)))data.saved.push(dest(k))
+ for(let [k,note] of Object.entries(prior.notes||{}))if(previous[k]){
+  let j=dest(k);data.notes[j]=[data.notes[j],previous[k].ref+' — '+note].filter(Boolean).join('\n\n')
+ }
+ for(let [k,when] of Object.entries(prior.won))if(previous[k]&&sc[dest(k)].ref===previous[k].ref)data.won[dest(k)]=when
+}
+function swapMode(){
+ localStorage.setItem('wayOrder',guided?'printed':'guided');location.reload()
+}
+function readingOrder(){
+ const b=here().b
+ let rows=stages.map(([title,why,books],j)=>'<details class="route" '+(books.includes(b)?'open':'')+'><summary>'+(j+1)+' · '+title+'</summary><p>'+why+'</p><div class="flex wrap">'+books.map(n=>btn(B[n][0],'read(chap['+n+'][0][0])','pill '+(n===b?'selected':''))).join('')+'</div></details>').join('')
+ pop('Reading plan',(guided?'<p>Begin with Jesus in Mark. Luke gives a second account, then Acts follows the same writer into the early church. All 66 books are included once.</p>'+btn('Start at Mark 1','read(0)','primary')+(data.oldRef?btn('Revisit '+data.oldRef,'revisit()','choice'):'')+rows:'<p>The printed order runs from Genesis to Revelation.</p>')+'<p><small>The guided and printed readers keep separate places and journals. You can switch back anytime.</small></p>'+btn(guided?'Switch to printed Bible order':'Switch to guided reading','swapMode()','primary'))
+}
+function readingText(s){
+ let body='',open=false,starts=paragraphs[s.b][s.c]
+ for(let [n,t,notes,h] of s.v){
+  if(s.b===21){
+   let key=(s.c+1)+':'+n
+   if(['1:5','8:6'].includes(key))h=''
+   if(key==='5:2')h='Beloved'
+   if(key==='1:4')t=t.replace('We will be glad','~Friends We will be glad').replace('They are right','~Beloved They are right')
+   if(key==='5:1')t=t.replace('Eat, friends!', '~Friends Eat, friends!')
+   if(key==='6:13')t=t.replace('Why do you','~Lover Why do you')
+   if(key==='8:5')t=t.replace('Under the apple','~Beloved Under the apple')
+  }
+  let split=h||starts.includes(n)||(!open)||([18,19,21].includes(s.b))||(/^[“‘]/.test(t)&&/[.!?][’”]?$/.test(s.v[s.v.findIndex(x=>x[0]===n)-1]?.[1]||''))
+  if(split){if(open)body+='</p>';body+=(h?'<em>'+esc(h)+'</em>':'')+'<p>';open=true}
+  let words=esc(t).replace(/~(Beloved|Lover|Friends)/g,'<em>$1</em>')
+  body+='<span data-verse="'+n+'"><sup>'+n+'</sup>'+words+'</span> '
+  if(!t&&notes.length)body+='<em>'+esc(notes.join(' '))+'</em>'
+ }
+ return body+'</p>'
+}
+function storyPage(s){
+ let images=pageArt(s,new Map(s.v.map(row=>[row[0],row[1]])))
+ let div=document.createElement('div');div.innerHTML=leaf(s,0)
+ let content=div.firstChild,box=content.querySelector('.prose')
+ content.dataset.images=JSON.stringify(images)
+ gallery(content.querySelector('.mini'),images)
+ let next=sc[s.id+1]
+ let title=content.querySelector('h2'),orn=content.querySelector('.orn'),mini=content.querySelector('.mini')
+ let intro=s.lead?'<div class=opening><span class=editor>Scene guide</span><p>'+esc(s.lead)+'</p></div>':''
+ box.innerHTML='<div class=storyhead>'+mini.outerHTML+title.outerHTML+'</div>'+intro+'<div class=source>World English Bible</div><div class=scripture>'+readingText(s)+'</div>'+orn.outerHTML+(s.plain?'<details class=plain><summary>What does this mean?</summary><p>'+esc(s.plain)+'</p></details>':'')+btn('Optional challenge','challenge()','text')+(next?btn('Next · '+esc(next.title)+' '+I('go'),'turn(1)','primary'):btn('Finish reading','journal()','primary'))
+ mini.remove();title.remove();orn.remove()
+ box.tabIndex=0
+ return [div.innerHTML]
+}
+function setFooter(s,bar){
+ let next=sc[s.id+1],back=sc[s.id-1]
+ bar.innerHTML=btn(I('back'),'turn(-1)','prev','Previous page')+btn((s.b===40?'Scene '+(s.part+1)+' of '+ids(s).length:'Chapter '+(s.c+1)+' of '+chap[s.b].length),'chapter('+s.b+','+s.c+')','index')+btn((next?'Next':'Finish')+I('next'),'turn(1)','forward','Next page')
+ bar.firstChild.disabled=!back
+}
+function numbers(){data.numbers=!data.numbers;save();app.classList.toggle('numbered',!!data.numbers);settings()}
+function resumeStory(){
+ if(!guided)return
+ let box=$('.right .prose'),s=here()
+ if(data.position?.id===s.id)box.scrollTop=data.position.top
+ else data.position={id:s.id,top:0}
+ if(jumpVerse){let anchor=box.querySelector('[data-verse="'+jumpVerse+'"]');if(anchor){anchor.classList.add('found');box.scrollTop+=anchor.getBoundingClientRect().top-box.getBoundingClientRect().top-20}jumpVerse=null}
+ box.onscroll=()=>{if(!box.isConnected||data.at!==s.id)return;data.position={id:s.id,top:box.scrollTop};clearTimeout(scrollTimer);scrollTimer=setTimeout(save,160)}
+}
+let jumpVerse=null,scrollTimer
+addEventListener('pagehide',()=>{if(sc.length)save()})
 const labels=['Waters in darkness','Light and darkness','The expanse above the waters','Dry land and seas','Vegetation and fruit trees','Lights in the sky','Life in the sea','Birds in flight','Animals on the land','Humanity in God’s image','Fruit and seed','The river in Eden','The ark on the waters','The rainbow','The stars','A caravan','A path through the wilderness','John speaks by the Jordan','The Spirit descends like a dove','Jesus in the wilderness','Fishermen casting a net','Teaching in the synagogue','Jesus takes her hand','Jesus prays alone','A man kneels before Jesus','A boat in the storm','Loaves and fish','The cross','The open tomb','A burning lamp','Shepherd and flock','The temple','A crown','A scroll','A city gate','An altar','Sword and shield','A vine','Prayer','Instruments','Heads of grain','A river','A mountain','A dove','A tent','A cup and jar','Stone tablets','An olive tree']
 const cues=[
  [29,/lamps?|lampstands?/],[43,/doves?/],[46,/tablets?/],[35,/altars?/],[44,/tents?/],[47,/olives?/],[37,/grapes?|vines?|vineyards?/],[39,/lyres?|trumpets?|harps?/],[40,/wheat|barley|grain/],[45,/cups?|jars?|pitchers?/],[30,/sheep|shepherds?|flocks?/],[32,/crowns?|kings?|queens?/],[36,/swords?|shields?/],[38,/pray(?:er|ers|ing|ed|s)?/],[41,/rivers?|streams?/],[42,/mountains?|hills?/],[34,/cit(?:y|ies)|gates?/],[14,/stars?/],[15,/camels?/],[7,/birds?/],[6,/fish(?:es)?/],[8,/cattle|livestock/],[4,/trees?/],[10,/fruit|seeds?/],[16,/wilderness|desert/],[33,/scrolls?|writ(?:e|ten|ing)|letters?|books?/]
@@ -130,7 +221,7 @@ function home(){read(data.at,data.leaf||0)}
 function art(s){return s.b===40?'plate.webp':picture(s)}
 function front(s){return '<div class="paper left"><div class=roman>'+(s.b>=39?'New':'Old')+' Testament</div><div class=engraving style="background-image:url('+art(s)+')"></div><div class=caption>'+(s.b>=39&&s.b<43?'The Gospel according to':'The book of')+'</div><h1>'+s.name+'</h1><div class=orn>✦</div><div class=roman>Chapter '+(s.c+1)+'</div></div>'}
 function leaf(s,n){return '<div class=leaf><button aria-label="Save passage" aria-pressed="'+data.saved.includes(s.id)+'" onclick="markPage()" class="ribbon '+(data.saved.includes(s.id)?'pinned':'')+'">'+I(data.saved.includes(s.id)?'tick':'cross')+'</button>'+btn(s.ref,'chapter('+s.b+','+s.c+')','folio')+'<button class="mini" onclick="previewArt()"></button>'+(!n?'<h2>'+esc(s.title)+'</h2><div class=orn>✦</div>':'')+'<div class=prose></div><div class=pagebar></div></div>'}
-function paginate(s){
+function paginate(s){if(guided)return storyPage(s)
 let probe=document.createElement('div');probe.className='paper ghost';probe.style.width=$('.right').offsetWidth+'px';spread().append(probe)
 let pieces=[],verseIds=[]
 for(let [v,t,f,h] of s.v){
@@ -172,67 +263,77 @@ out.push(probe.innerHTML)
 probe.remove()
 return out}
 function fill(el,s,n,list){
-el.innerHTML=list[n]
+el.innerHTML=list[n];if(guided)return setFooter(s,el.querySelector('.pagebar'))
 let last=n===list.length-1
 el.querySelector('.pagebar').innerHTML='<button aria-label="Previous page" onclick="turn(-1)" '+(!s.id&&!n?'disabled':'')+'>'+I('back')+'</button>'+(last?btn(I(data.won[s.id]?'tick':'star')+(data.won[s.id]?'Replay challenge':'Story challenge'),'challenge()','test'):'<span>Page '+(n+1)+' of '+list.length+'</span>')+btn(I('next'),'turn(1)','','Next page')}
 function tools(){return '<div class=tools>'+[['head','Listen','listen()'],['book','Guide','explain()'],['pen','Notes','notes()'],['star','Challenge','challenge()']].map(([ic,t,a])=>btn(I(ic)+'<span>'+t+'</span>',a,'',t)).join('')+'</div>'}
 function read(i,n=0){
 let s=sc[i];anim=null;drag=null;data.at=i;data.started=true;modal.close()
 if(trackKey&&trackKey!==s.b+'-'+s.c)stop()
-nav.innerHTML='';tab=-1;app.className='reader'
+nav.innerHTML='';tab=-1;app.className='reader'+(guided?' story':'')+(data.numbers?' numbered':'')
 app.innerHTML='<header>'+btn(I('menu')+'<span>Contents</span>','contents()','','Contents')+'<div class=brand>'+I('cross')+'The Way</div>'+btn(I('font'),'settings()','','Reading settings')+'</header><div class=binding><div class=spread>'+front(s)+'<div class="paper right"></div></div></div>'+tools()
-leaves=paginate(s);part=Math.min(n,leaves.length-1);fill($('.right'),s,part,leaves);data.leaf=part;save();bind();statusAudio();scrollTo(0,0);mountScene()}
-function contents(){let s=here();pop('The Way','<div class=eyebrow>Holy Bible · World English Bible Updated</div>'+btn(I('path')+' Where to begin?','readingOrder()','line row')+btn(I('book')+' Browse & search the Bible','library('+(s.b>=39?1:0)+')','line row')+btn(I('path')+' '+s.name+' · Chapters','book('+s.b+')','line row')+btn(I('save')+' My journal · '+stars()+' stars','journal()','line row')+btn(I('help')+' New to the Bible?','guide()','line row')+'<div class=bar><h3>'+s.name+' '+(s.c+1)+'</h3><small>Reading trail</small></div>'+trail(s))}
-function settings(){pop('Reading settings',btn(data.noArt?'Show animated scenes':'Use still illustrations','data.noArt=!data.noArt;save();settings()','choice')+'<p>Text size</p><div class=flex>'+[18,21,24,27].map(v=>btn(v+' pt','size('+v+')','pill '+(data.size===v?'selected':''))).join('')+'</div><p>Swipe sideways or use the arrows to turn a page. Tap the ribbon to save a passage.</p>'+btn((data.still?'Enable':'Disable')+' page animation','data.still=!data.still;save();settings()','choice')+btn('Return to reading','modal.close()','primary'))}
+leaves=paginate(s);part=Math.min(n,leaves.length-1);fill($('.right'),s,part,leaves);data.leaf=part;resumeStory();save();bind();statusAudio();scrollTo(0,0);mountScene()}
+function contents(){let s=here();pop('The Way','<div class=eyebrow>Holy Bible · World English Bible Updated</div>'+btn(I('path')+' Reading plan & order','readingOrder()','line row')+btn(I('book')+' Browse & search the Bible','library('+(s.b>=39?1:0)+')','line row')+btn(I('path')+' '+s.name+' · Chapters','book('+s.b+')','line row')+btn(I('save')+' My journal · '+stars()+' stars','journal()','line row')+btn(I('help')+' New to the Bible?','guide()','line row')+'<div class=bar><h3>'+s.name+' '+(s.c+1)+'</h3><small>Reading trail</small></div>'+trail(s))}
+function settings(){pop('Reading settings',(guided?btn(data.numbers?'Hide verse numbers':'Show verse numbers','numbers()','choice'):'')+btn(data.noArt?'Show animated scenes':'Use still illustrations','data.noArt=!data.noArt;save();settings()','choice')+'<p>Text size</p><div class=flex>'+[18,21,24,27].map(v=>btn(v+' pt','size('+v+')','pill '+(data.size===v?'selected':''))).join('')+'</div><p>Swipe sideways or use the arrows to turn a page. Tap the ribbon to save a passage.</p>'+btn((data.still?'Enable':'Disable')+' page animation','data.still=!data.still;save();settings()','choice')+btn('Return to reading','modal.close()','primary'))}
 function size(v){data.size=v;document.body.style.setProperty('--size',v+'px');read(data.at,0)}
-function markPage(){let i=data.at;data.saved=data.saved.includes(i)?data.saved.filter(x=>x!==i):[i,...data.saved];save();fill($('.right'),here(),part,leaves=paginate(here()));mountScene()}
+function markPage(){let i=data.at;data.saved=data.saved.includes(i)?data.saved.filter(x=>x!==i):[i,...data.saved];save();let el=$('.right .ribbon');el.classList.toggle('pinned',data.saved.includes(i));el.innerHTML=I(data.saved.includes(i)?'tick':'cross');el.setAttribute('aria-pressed',String(data.saved.includes(i)))}
 function notes(){let s=here();pop('My notes','<p class=eyebrow>'+s.ref+'</p><textarea class=notes placeholder="What did you notice? What do you want to ask?" aria-label="Reflection" oninput="writeNote(this.value)"></textarea><small>Saved in this browser. Anyone using this browser profile can see these notes.</small>'+btn('Done','modal.close()','primary'));$('.notes').value=data.notes?.[s.id]||''}
 function writeNote(t){data.notes??={};if(t.trim())data.notes[data.at]=t;else delete data.notes[data.at];save()}
 function noteList(){let a=Object.keys(data.notes||{});return a.length?'<h2>Reflections</h2>'+a.map(i=>btn('<span>'+sc[i].ref+'<small style="overflow-wrap:anywhere">'+esc(data.notes[i])+'</small></span>','read('+i+');notes()','line row')).join(''):''}
 function explain(){let s=here()
 let gloss=Object.keys(words).filter(k=>new RegExp('\\b'+k+(k==='sin'?'s?\\b':''),'i').test(passage(s))).map(k=>'<p><b>'+({bapti:'Baptism',repent:'Repentance'}[k]||k)+'</b> · '+words[k]+'</p>').join('')
-pop('Reading guide','<div class=eyebrow>'+s.ref+'</div><p>'+lenses[s.b]+'</p>'+(gloss?'<h3>Words to know</h3>'+gloss:'')+s.v.map(([n,t,f])=>f.length?'<p><b>Verse '+n+'</b><br>'+f.map(esc).join('<br>')+'</p>':'').join('')+btn('New to the Bible?','guide()','text'))}
-function prepare(d){
-if(anim||!spread())return
-let n=part+d,i=data.at,L=leaves
-if(n<0||n>=L.length){i+=d;if(!sc[i])return;L=paginate(sc[i]);n=d>0?0:L.length-1}
-let s=sc[i],old=$('.right'),w=old.offsetWidth,layer=document.createElement('div');layer.className='turn'
-let next=old.cloneNode(false);fill(next,s,n,L)
-let pageA=d>0?old:next,pageB=d>0?front(s):$('.left').outerHTML
-let strips=[],N=12
-for(let j=0;j<N;j++){
-let block=document.createElement('div');block.className='strip';block.style.width=w/N+1+'px'
-block.innerHTML=pageA.outerHTML+pageB+'<div class=shade></div>'
-for(let node of [...block.children].slice(0,2)){node.style.width=w+'px';node.style.display='block';node.style.left=-j*w/N+'px'}
-block.children[1].style.transform='scaleX(-1)';block.children[1].style.display='none';block.children[1].style.padding='0'
-strips.push(block);layer.append(block)}
-window.world?.pause();if(d>0)old.replaceWith(next)
-layer.inert=true;spread().append(layer);anim={d,i,n,L,w,layer,strips,p:0};paint(0)}
-function paint(p){
-let {d,w,strips}=anim;anim.p=p
-let a=d>0?p:1-p,x=$('.right').offsetLeft,z=0,step=w/strips.length
-for(let j=0;j<strips.length;j++){
-let angle=Math.PI*a+Math.sin(a*Math.PI)*(.52-j*.094)
-let node=strips[j],reverse=angle>Math.PI/2
-node.style.transform='translate3d('+x+'px,0,'+z+'px) rotateY('+(-angle)+'rad)'
-node.children[0].style.display=reverse?'none':'block';node.children[1].style.display=reverse?'flex':'none'
-node.lastChild.style.background='rgba(64,29,4,'+(.24*Math.sin(angle))+')'
-x+=step*Math.cos(angle);z+=step*Math.sin(angle)}
+pop('Reading guide','<div class=eyebrow>'+s.ref+'</div>'+(s.plain?'<h3>In plain English</h3><p>'+esc(s.plain)+'</p>':'')+'<p>'+lenses[s.b]+'</p>'+(gloss?'<h3>Words to know</h3>'+gloss:'')+s.v.map(([n,t,f])=>f.length?'<p><b>Verse '+n+'</b><br>'+f.map(esc).join('<br>')+'</p>':'').join('')+btn('New to the Bible?','guide()','text'))}
+function turn(d){
+ if(anim){anim.motion?.finish();anim=null}
+ let i=data.at,n=part+d
+ if(n<0||n>=leaves.length){i+=d;n=d<0?Number.MAX_SAFE_INTEGER:0}
+ if(i<0)return
+ if(i>=sc.length)return journal()
+ let old=$('.right'),snap=old.cloneNode(true),pos=old.querySelector('.prose').scrollTop
+ let reduced=data.still||matchMedia('(prefers-reduced-motion: reduce)').matches
+ window.world?.pause();read(i,n)
+ if(reduced)return
+ let pane=$('.right'),book=spread()
+ snap.inert=true;snap.classList.add('turning')
+ book.appendChild(snap);snap.querySelector('.prose').scrollTop=pos
+ let el=d===1?snap:pane
+ if(d<0){snap.style.zIndex=1;pane.style.zIndex=2}
+ let frames=[{transform:'perspective(1250px) rotateY(0deg)',filter:'brightness(1)'},{transform:'perspective(1250px) rotateY(-48deg)',filter:'brightness(.88)',offset:.6},{transform:'perspective(1250px) rotateY(-95deg)',filter:'brightness(.68)'}]
+ let motion=el.animate(frames,{duration:250,easing:'ease-out',direction:d>0?'normal':'reverse'})
+ let handle={motion};anim=handle
+ motion.finished.catch(()=>{}).then(()=>{snap.remove();pane.style.zIndex='';if(anim===handle){anim=null;mountScene()}})
 }
-function settle(commit){
-let A=anim;if(!A||A.busy)return;A.busy=true
-let start=performance.now(),base=A.p,duration=data.still||matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(150,640*Math.abs(Number(commit)-base))
-function frame(t){if(anim!==A)return;let r=duration?Math.min(1,(t-start)/duration):1;paint(base+(Number(commit)-base)*(.5-.5*Math.cos(Math.PI*r)))
-if(r<1)requestAnimationFrame(frame);else read(commit?A.i:data.at,commit?A.n:part)}
-requestAnimationFrame(frame)}
-function turn(d){if(anim)return;if(d>0&&part===leaves.length-1&&data.at===sc.length-1)return journal();prepare(d);settle(true)}
-function bind(){let box=spread()
-box.onpointerdown=e=>{if(anim||!e.isPrimary||e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId)}
-box.onpointermove=e=>{if(!drag)return;let dx=drag.x-e.clientX;if(!anim&&Math.abs(e.clientY-drag.y)>Math.max(14,Math.abs(dx))){drag=null;return}
-if(!anim&&Math.abs(dx)>8)prepare(Math.sign(dx))
-if(anim&&!anim.busy){let p=Math.min(.98,Math.max(0,dx*anim.d/anim.w));if(data.still||matchMedia("(prefers-reduced-motion: reduce)").matches)anim.p=p;else paint(p)}}
-box.onpointerup=()=>{if(drag&&anim)settle(anim.p>.16);drag=null}
-box.onpointercancel=()=>{if(drag)settle(false);drag=null}}
+function bind(){
+ let box=spread(),blockUntil=0
+ box.addEventListener('click',e=>{if(performance.now()<blockUntil){e.preventDefault();e.stopImmediatePropagation()}},true)
+ box.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||e.target.closest('input,textarea'))return
+  drag={x:e.clientX,y:e.clientY,at:performance.now(),pid:e.pointerId,locked:false}
+ }
+ box.onpointermove=e=>{
+  if(!drag||drag.pid!==e.pointerId)return
+  let x=e.clientX-drag.x,y=e.clientY-drag.y
+  if(!drag.locked){
+   if(Math.abs(y)>10&&Math.abs(y)>Math.abs(x)*1.14){drag=null;return}
+   if(Math.abs(x)<8||Math.abs(x)<Math.abs(y)*1.06)return
+   drag.locked=true;box.setPointerCapture(e.pointerId)
+  }
+  if(!data.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!anim){
+   let sheet=box.querySelector('.right')
+   sheet.style.transform='perspective(1100px) translateX('+Math.min(18,Math.max(-24,x*.15))+'px) rotateY('+Math.min(4,Math.max(-10,x*.06))+'deg)'
+  }
+ }
+ box.onpointerup=e=>{
+  if(!drag||drag.pid!==e.pointerId)return
+  let {x,y,at,locked}=drag;drag=null
+  let dx=e.clientX-x,dy=e.clientY-y,dt=performance.now()-at
+  let sheet=box.querySelector('.right');sheet.style.transform=''
+  let enough=Math.abs(dx)>=(dt<260?23:38)&&Math.abs(dx)>Math.abs(dy)*1.05
+  if(locked||enough)blockUntil=performance.now()+320
+  if(enough)turn(dx<0?1:-1)
+ }
+ box.onpointercancel=()=>{drag=null;box.querySelector('.right').style.transform=''}
+}
 addEventListener('keydown',e=>{if(!spread()||modal.open)return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)})
 addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(spread()&&!modal.open)home()},180)})
 function stop(){player.pause();statusAudio()}
@@ -275,8 +376,8 @@ function answer(k,el){let s=here(),q=quiz(s),v=s.v.find(v=>v[0]===q[4]);if(k!==1
 let replay=data.won[s.id];if(!replay)data.won[s.id]=new Date().toDateString();save()
 pop(replay?'That’s right!':'You earned a star!',I('star')+' <b>'+stars()+' total</b><p>'+s.name+' '+(s.c+1)+':'+v[0]+'</p><div class=verse>'+esc(v[1]||v[2].join(' '))+'</div>'+(ids(s).every(i=>data.won[i])?'<div class=banner>Chapter complete!</div>':'')+btn('Continue '+I('go'),'advance()','primary')+btn('Finish for now','rest()','text'))}
 function rest(){if(data.at<sc.length-1)data.at++;data.leaf=0;save();home()}
-function advance(){if(data.at===sc.length-1)return journal();let s=here(),n=sc[data.at+1];if(s.b===n.b&&s.c===n.c){modal.close();part=leaves.length-1;return turn(1)};pop('Next on the trail','<div class=scene style="background-image:url('+picture(n)+')"></div><h3>'+n.name+' '+(n.c+1)+'</h3>'+btn('Start chapter','read('+n.id+')','primary')+btn('Finish for now','rest()','text'))}
-function item(s){return btn('<span class=listpic style="background-image:url('+picture(s)+')"></span><span class=grow>'+s.ref+'<small>'+esc(passage(s).slice(0,75))+'…</small></span>'+I('next'),'read('+s.id+')','line row')}
+function advance(){if(data.at===sc.length-1)return journal();let s=here(),n=sc[data.at+1];if(guided||s.b===n.b&&s.c===n.c){modal.close();part=leaves.length-1;return turn(1)};pop('Next on the trail','<div class=scene style="background-image:url('+picture(n)+')"></div><h3>'+n.name+' '+(n.c+1)+'</h3>'+btn('Start chapter','read('+n.id+')','primary')+btn('Finish for now','rest()','text'))}
+function item(s){return btn('<span class=listpic style="background-image:url('+picture(s)+')"></span><span class=grow>'+s.ref+'<small>'+esc(passage(s).slice(0,75))+'…</small></span>'+I('next'),'openHit('+s.id+')','line row')}
 function library(which=side){side=which;page(topbar()+'<h1>Explore the Bible</h1><input type=search placeholder="Search books, verses or words" aria-label="Search Scripture" oninput="search(this.value)"><div class="flex wrap">'+['Old Testament','New Testament'].map((x,i)=>btn(x,'library('+i+')','pill '+(which===i?'selected':''))).join('')+'</div><div id=results></div>',1);search('')}
 function search(q){q=q.trim().toLowerCase();let out='',matches=[];B.forEach(([name,C],b)=>{if(q?name.toLowerCase().includes(q):Number(b>=39)===side)out+=btn('<span class=grow>'+name+'</span><small>'+C.length+' ch.</small>'+I('next'),'book('+b+')','line row')})
 if(q){for(let s of sc){let key=(s.name+' '+(s.c+1)+':').toLowerCase();if(s.v.some(v=>key+v[0]===q)||key.slice(0,-1)===q||passage(s).toLowerCase().includes(q))matches.push(s)}
@@ -289,7 +390,7 @@ page(topbar()+'<h1>My journal</h1>'+daily()+noteList()+'<div class=box><h3>'+sta
 async function openBible(){try{
 let pieces=await Promise.all(Array.from({length:8},async(_,i)=>{let res=await fetch('text'+i+'.bin');if(!res.ok)throw Error(res.status);return res.arrayBuffer()}))
 B=await new Response(new Blob(pieces).stream().pipeThrough(new DecompressionStream('gzip'))).json()
-await document.fonts.load('21px Scripture').catch(()=>{});build();migrate();document.body.style.setProperty('--size',data.size+'px');home();if(data.offer){delete data.offer;save();readingOrder()}
+await document.fonts.load('21px Scripture').catch(()=>{});loadOrder();document.body.style.setProperty('--size',data.size+'px');home();if(data.offer){delete data.offer;save();readingOrder()}
 }catch(e){console.error(e);app.innerHTML='<h1>Couldn’t open the Bible</h1>Check your connection and use an up-to-date browser.'+btn('Try again','location.reload()','primary')}}
 openBible()
 
@@ -313,3 +414,7 @@ async function mountScene(){
  }catch(e){console.warn('Using still illustrations',e)}
 }
 modal.addEventListener('close',()=>{if(!modal.open&&spread()&&!anim)mountScene()})
+
+function openHit(i){let q=$('input[type=search]')?.value.trim()||'';if(guided&&q){let v=sc[i].v.find(x=>(sc[i].name+' '+(sc[i].c+1)+':'+x[0]).toLowerCase()===q.toLowerCase()||x[1].toLowerCase().includes(q.toLowerCase()));jumpVerse=v?.[0]}read(i)}
+
+function revisit(){jumpVerse=Number(data.oldRef.split(':')[1].split('–')[0]);read(data.previous)}
