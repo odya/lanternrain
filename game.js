@@ -853,21 +853,26 @@ function setVolume(v){volume=clamp(v,0,1);slider.value=Math.round(volume*100);$(
 slider.addEventListener('input',()=>{startAudio();setVolume(Number(slider.value)/100);if(volume>0)lastVolume=volume});$('toggleSound').addEventListener('click',()=>{startAudio();if(volume){lastVolume=volume;setVolume(0)}else setVolume(lastVolume||.45)});setVolume(volume);
 $('toggleSound').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hoverMuted=true;setVolume(volume)}});$('toggleSound').addEventListener('pointerleave',()=>{hoverMuted=false;setVolume(volume)});
 function tone(freq,duration=.5,amp=.05,when=null,shape='sine'){if(!ac||!master)return;const t=when??ac.currentTime;const o=ac.createOscillator(),g=ac.createGain();o.type=shape;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(master);o.start(t);o.stop(t+duration+.015)}
-// Original instrumental forest and chase themes, generated for Lantern Rain.
+// Original exploration and chase music; Quiet Drive was arranged and mixed in Cadence.
+const ambientTracks=[{src:'quiet-drive.mp3?v=1',gain:.74},{src:'moonlit-forest.mp3?v=1',gain:.82}];
+let ambientIndex=0,ambientFallback=false;
 let musicBus=null,bossBus=null,rainBus=null,musicElement=null,bossMusicElement=null,tension=0,loadingMusic=false,dangerMusic=false,lastBossTrack=-1;
 function updateMusicMix(){if(!ac||!musicBus||!bossBus||!musicElement||!bossMusicElement)return;
 if(state==='upgrade')return;
 const d=catcher&&state==='playing'?dist(catcher,player):Infinity;
 const active=!!catcher&&state==='playing'&&(dangerMusic?d<315:d<240);
 if(active&&!dangerMusic&&lastBossTrack!==bossKills){lastBossTrack=bossKills;try{bossMusicElement.currentTime=0}catch{}}
-dangerMusic=active;musicBus.gain.setTargetAtTime(active?0:.82,ac.currentTime,.16);bossBus.gain.setTargetAtTime(active?.88:0,ac.currentTime,.16)}
+dangerMusic=active;musicBus.gain.setTargetAtTime(active?0:ambientTracks[ambientIndex].gain,ac.currentTime,.16);bossBus.gain.setTargetAtTime(active?.88:0,ac.currentTime,.16)}
 function loadMusic(){if(loadingMusic)return;loadingMusic=true;
-musicElement=new Audio('moonlit-forest.mp3?v=1');bossMusicElement=new Audio('mischief-chase.mp3?v=1');
-for(const [el,bus] of [[musicElement,musicBus],[bossMusicElement,bossBus]]){el.loop=true;el.preload='auto';el.preservesPitch=true;el.webkitPreservesPitch=true;ac.createMediaElementSource(el).connect(bus);el.play().catch(e=>console.warn('Music playback needs a gesture:',e.message))}
+musicElement=new Audio(ambientTracks[ambientIndex].src);bossMusicElement=new Audio('mischief-chase.mp3?v=1');
+function selectAmbient(next){ambientIndex=next;musicElement.src=ambientTracks[next].src;musicElement.load();musicElement.play().catch(e=>console.warn('Exploration music playback unavailable:',e.message));updateMusicMix()}
+musicElement.addEventListener('ended',()=>{if(!ambientFallback)selectAmbient((ambientIndex+1)%ambientTracks.length)});
+musicElement.addEventListener('error',()=>{if(ambientIndex===0&&!ambientFallback){ambientFallback=true;musicElement.loop=true;selectAmbient(1)}});
+for(const [el,bus] of [[musicElement,musicBus],[bossMusicElement,bossBus]]){el.loop=el===bossMusicElement;el.preload='auto';el.preservesPitch=true;el.webkitPreservesPitch=true;ac.createMediaElementSource(el).connect(bus);el.play().catch(e=>console.warn('Music playback needs a gesture:',e.message))}
 musicInterval=setInterval(updateMusicMix,100);updateMusicMix()}
 function startAudio(){try{if(ac){if(ac.state==='suspended')ac.resume();for(const el of [musicElement,bossMusicElement])if(el&&el.paused)el.play().catch(()=>{});return}
 ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=hoverMuted?0:volume*.75;master.connect(ac.destination);
-musicBus=ac.createGain();musicBus.gain.value=.82;musicBus.connect(master);bossBus=ac.createGain();bossBus.gain.value=0;bossBus.connect(master);
+musicBus=ac.createGain();musicBus.gain.value=ambientTracks[ambientIndex].gain;musicBus.connect(master);bossBus=ac.createGain();bossBus.gain.value=0;bossBus.connect(master);
 rainBus=ac.createGain();rainBus.gain.value=.034;rainBus.connect(master);
 const buffer=ac.createBuffer(2,ac.sampleRate*4,ac.sampleRate);
 for(let ch=0;ch<2;ch++){const data=buffer.getChannelData(ch);let last=0;for(let i=0;i<data.length;i++){const white=Math.random()*2-1;last=.74*last+.26*white;data[i]=.30*white+.70*last}for(let j=0;j<data.length*.0004;j++){let off=Math.floor(Math.random()*data.length),a=Math.random()*.4;for(let k=0;k<300;k++)data[(off+k)%data.length]+=a*(Math.random()*2-1)*Math.exp(-k/66)}}

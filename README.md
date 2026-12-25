@@ -42,7 +42,8 @@ The [original ChatGPT-hosted game](https://lantern-rain-han.leaflesssunbird8.cha
 
 ## Music credits
 
-- **Moonlit Forest** and **Mischief Chase** are original instrumental tracks generated for Lantern Rain and edited for looping. The game crossfades into the chase theme when a boss closes in.
+- **Quiet Drive — Lantern Rain Mix** is an original neo-soul/synth instrumental generated with Cadence's groove maker and arranged, equalized and mastered for Lantern Rain. Cadence sound sources and their licences are credited in [Cadence's CREDITS.md](https://github.com/woeman/cadence/blob/main/CREDITS.md). Recorded sound sources include GeneralUser GS (S. Christian Collins), Splendid Grand Piano, VCSL and VSCO 2 (Versilian Studios), Karoryfer Lecolds, D. Smolken and jRhodes3d (Jeffrey Learman; CC BY 4.0).
+- **Moonlit Forest** and **Mischief Chase** are original instrumental tracks generated for Lantern Rain and edited for looping. Exploration starts with Quiet Drive and alternates with Moonlit Forest; the game crossfades into Mischief Chase when a boss closes in.
 - The earlier tracks, Wonderful and Goliath by Scott Buckley ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), remain in the version history.
 
 The original game code and artwork are preserved in the repository history.
