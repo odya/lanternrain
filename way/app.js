@@ -119,8 +119,11 @@ function storyPage(s){
  gallery(content.querySelector('.mini'),images)
  let next=sc[s.id+1]
  let title=content.querySelector('h2'),orn=content.querySelector('.orn'),mini=content.querySelector('.mini')
- let intro=s.lead?'<div class=opening><span class=editor>Scene guide</span><p>'+esc(s.lead)+'</p></div>':''
- box.innerHTML='<div class=storyhead>'+mini.outerHTML+title.outerHTML+'</div>'+intro+'<div class=source>World English Bible</div><div class=scripture>'+readingText(s)+'</div>'+orn.outerHTML+(s.plain?'<details class=plain><summary>What does this mean?</summary><p>'+esc(s.plain)+'</p></details>':'')+btn('Optional challenge','challenge()','text')+(next?btn('Next · '+esc(next.title)+' '+I('go'),'turn(1)','primary'):btn('Finish reading','journal()','primary'))
+ let intro=data.only?'':(s.b===40?'<div class=opening><span class=editor>Passage introduction · Commentary</span><p>'+esc(s.lead)+'</p></div>':chapterGuide(s,true))
+ let head=data.only?'':'<div class=storyhead>'+mini.outerHTML+title.outerHTML+'</div>'
+ let note=s.plain?'<details class="plain"><summary>Passage note · '+s.ref+'</summary><p>'+esc(s.plain)+'</p></details>':''
+ let after=data.only?'':orn.outerHTML+note+(s.b===40?chapterGuide(s,true):'')+btn('Optional challenge','challenge()','text')
+ box.innerHTML=head+intro+'<div class=source>World English Bible Updated</div><div class=scripture>'+readingText(s)+'</div>'+after+(next?btn('Next · '+esc(data.only?next.ref:next.title)+' '+I('go'),'turn(1)','primary'):btn('Finish reading','journal()','primary'))
  mini.remove();title.remove();orn.remove()
  box.tabIndex=0
  return [div.innerHTML]
@@ -256,7 +259,7 @@ chunk.forEach((x,k)=>lines.set(nums[k],((lines.get(nums[k])||'')+' '+x.replace(/
 box.innerHTML=chunk.join(' ')
 let images=pageArt(s,lines),container=probe.querySelector('.leaf'),mini=probe.querySelector('.mini')
 container.dataset.images=JSON.stringify(images)
-if(mini)gallery(mini,images)
+if(mini&&!data.only)gallery(mini,images)
 container.querySelector('.folio').innerText=s.name+' '+(s.c+1)+':'+nums[0]+(nums[0]!==nums.at(-1)?'–'+nums.at(-1):'')
 out.push(probe.innerHTML)
 }
@@ -265,24 +268,58 @@ return out}
 function fill(el,s,n,list){
 el.innerHTML=list[n];if(guided)return setFooter(s,el.querySelector('.pagebar'))
 let last=n===list.length-1
-el.querySelector('.pagebar').innerHTML='<button aria-label="Previous page" onclick="turn(-1)" '+(!s.id&&!n?'disabled':'')+'>'+I('back')+'</button>'+(last?btn(I(data.won[s.id]?'tick':'star')+(data.won[s.id]?'Replay challenge':'Story challenge'),'challenge()','test'):'<span>Page '+(n+1)+' of '+list.length+'</span>')+btn(I('next'),'turn(1)','','Next page')}
-function tools(){return '<div class=tools>'+[['head','Listen','listen()'],['book','Guide','explain()'],['pen','Notes','notes()'],['star','Challenge','challenge()']].map(([ic,t,a])=>btn(I(ic)+'<span>'+t+'</span>',a,'',t)).join('')+'</div>'}
+el.querySelector('.pagebar').innerHTML='<button aria-label="Previous page" onclick="turn(-1)" '+(!s.id&&!n?'disabled':'')+'>'+I('back')+'</button>'+(last&&!data.only?btn(I(data.won[s.id]?'tick':'star')+(data.won[s.id]?'Replay challenge':'Story challenge'),'challenge()','test'):'<span>Page '+(n+1)+' of '+list.length+'</span>')+btn(I('next'),'turn(1)','','Next page')}
+function tools(){return '<div class=tools>'+[['head','Listen','listen()'],['book','Guide','explain()'],['pen','Notes','notes()'],['star','Challenge','challenge()']].filter(x=>!data.only||x[1]!=='Challenge').map(([ic,t,a])=>btn(I(ic)+'<span>'+t+'</span>',a,'',t)).join('')+'</div>'}
 function read(i,n=0){
 let s=sc[i];anim=null;drag=null;data.at=i;data.started=true;modal.close()
 if(trackKey&&trackKey!==s.b+'-'+s.c)stop()
-nav.innerHTML='';tab=-1;app.className='reader'+(guided?' story':'')+(data.numbers?' numbered':'')
+nav.innerHTML='';tab=-1;app.className='reader'+(data.only?' only':'')+(guided?' story':'')+(data.numbers?' numbered':'')
 app.innerHTML='<header>'+btn(I('menu')+'<span>Contents</span>','contents()','','Contents')+'<div class=brand>'+I('cross')+'The Way</div>'+btn(I('font'),'settings()','','Reading settings')+'</header><div class=binding><div class=spread>'+front(s)+'<div class="paper right"></div></div></div>'+tools()
 leaves=paginate(s);part=Math.min(n,leaves.length-1);fill($('.right'),s,part,leaves);data.leaf=part;resumeStory();save();bind();statusAudio();scrollTo(0,0);mountScene()}
 function contents(){let s=here();pop('The Way','<div class=eyebrow>Holy Bible · World English Bible Updated</div>'+btn(I('path')+' Reading plan & order','readingOrder()','line row')+btn(I('book')+' Browse & search the Bible','library('+(s.b>=39?1:0)+')','line row')+btn(I('path')+' '+s.name+' · Chapters','book('+s.b+')','line row')+btn(I('save')+' My journal · '+stars()+' stars','journal()','line row')+btn(I('help')+' New to the Bible?','guide()','line row')+'<div class=bar><h3>'+s.name+' '+(s.c+1)+'</h3><small>Reading trail</small></div>'+trail(s))}
-function settings(){pop('Reading settings',(guided?btn(data.numbers?'Hide verse numbers':'Show verse numbers','numbers()','choice'):'')+btn(data.noArt?'Show animated scenes':'Use still illustrations','data.noArt=!data.noArt;save();settings()','choice')+'<p>Text size</p><div class=flex>'+[18,21,24,27].map(v=>btn(v+' pt','size('+v+')','pill '+(data.size===v?'selected':''))).join('')+'</div><p>Swipe sideways or use the arrows to turn a page. Tap the ribbon to save a passage.</p>'+btn((data.still?'Enable':'Disable')+' page animation','data.still=!data.still;save();settings()','choice')+btn('Return to reading','modal.close()','primary'))}
+function settings(){pop('Reading settings',btn(data.only?'Show illustrations and study notes':'Scripture only','focusText()','choice')+(guided?btn(data.numbers?'Hide verse numbers':'Show verse numbers','numbers()','choice'):'')+btn(data.noArt?'Show animated scenes':'Use still illustrations','data.noArt=!data.noArt;save();settings()','choice')+'<p>Text size</p><div class=flex>'+[18,21,24,27].map(v=>btn(v+' pt','size('+v+')','pill '+(data.size===v?'selected':''))).join('')+'</div><p>Swipe sideways or use the arrows to turn a page. Tap the ribbon to save a passage.</p>'+btn((data.still?'Enable':'Disable')+' page animation','data.still=!data.still;save();settings()','choice')+btn('Return to reading','modal.close()','primary'))}
 function size(v){data.size=v;document.body.style.setProperty('--size',v+'px');read(data.at,0)}
 function markPage(){let i=data.at;data.saved=data.saved.includes(i)?data.saved.filter(x=>x!==i):[i,...data.saved];save();let el=$('.right .ribbon');el.classList.toggle('pinned',data.saved.includes(i));el.innerHTML=I(data.saved.includes(i)?'tick':'cross');el.setAttribute('aria-pressed',String(data.saved.includes(i)))}
 function notes(){let s=here();pop('My notes','<p class=eyebrow>'+s.ref+'</p><textarea class=notes placeholder="What did you notice? What do you want to ask?" aria-label="Reflection" oninput="writeNote(this.value)"></textarea><small>Saved in this browser. Anyone using this browser profile can see these notes.</small>'+btn('Done','modal.close()','primary'));$('.notes').value=data.notes?.[s.id]||''}
 function writeNote(t){data.notes??={};if(t.trim())data.notes[data.at]=t;else delete data.notes[data.at];save()}
 function noteList(){let a=Object.keys(data.notes||{});return a.length?'<h2>Reflections</h2>'+a.map(i=>btn('<span>'+sc[i].ref+'<small style="overflow-wrap:anywhere">'+esc(data.notes[i])+'</small></span>','read('+i+');notes()','line row')).join(''):''}
-function explain(){let s=here()
-let gloss=Object.keys(words).filter(k=>new RegExp('\\b'+k+(k==='sin'?'s?\\b':''),'i').test(passage(s))).map(k=>'<p><b>'+({bapti:'Baptism',repent:'Repentance'}[k]||k)+'</b> · '+words[k]+'</p>').join('')
-pop('Reading guide','<div class=eyebrow>'+s.ref+'</div>'+(s.plain?'<h3>In plain English</h3><p>'+esc(s.plain)+'</p>':'')+'<p>'+lenses[s.b]+'</p>'+(gloss?'<h3>Words to know</h3>'+gloss:'')+s.v.map(([n,t,f])=>f.length?'<p><b>Verse '+n+'</b><br>'+f.map(esc).join('<br>')+'</p>':'').join('')+btn('New to the Bible?','guide()','text'))}
+function chapterGuide(s,compact=false){
+ const [n,comment]=studies[s.b][s.c],label=s.name+' '+(s.c+1)
+ const ref=label+':'+n
+ let verse=B[s.b][1][s.c].find(r=>r[0]===n)[1]
+ return '<section class="commentary"><div class="sectionTag">Chapter note · '+label+'</div><p>'+esc(comment)+'</p>'+
+ (compact?'':'<div class="quoted"><div class="sectionTag">World English Bible Updated</div><p><sup>'+n+'</sup>'+esc(verse)+'</p></div>')+
+ btn(I('book')+'<span>Read '+ref+' in context</span>'+I('next'),'contextView()','checkVerse')+'</section>'
+}
+function contextView(){
+ const s=here(),[n]=studies[s.b][s.c],chapter=B[s.b][1][s.c]
+ const all={...s,v:chapter}
+ pop(s.name+' '+(s.c+1),'<div class="sectionTag">World English Bible Updated</div><div class="surround">'+readingText(all)+'</div>'+btn('Back to guide','explain()','primary'))
+ let verse=modal.querySelector('[data-verse="'+n+'"]')
+ verse.classList.add('selectedVerse')
+ const scroll=verse.getBoundingClientRect().top-modal.getBoundingClientRect().top
+ modal.scrollTop=Math.max(0,scroll-modal.clientHeight*.35)
+}
+function explain(){
+ let s=here()
+ let gloss=Object.keys(words).filter(k=>new RegExp('\\b'+k+(k==='sin'?'s?\\b':''),'i').test(passage(s))).map(k=>'<p><b>'+({bapti:'Baptism',repent:'Repentance'}[k]||k)+'</b> · '+words[k]+'</p>').join('')
+ let notes=s.v.map(([n,t,f])=>f.length?'<p><b>Verse '+n+'</b><br>'+f.map(esc).join('<br>')+'</p>':'').join('')
+ pop('Reading guide',chapterGuide(s)+(s.plain?'<section class="commentary"><div class="sectionTag">Passage note · '+s.ref+'</div><p>'+esc(s.plain)+'</p></section>':'')+
+ '<details class="studyDetail"><summary>About these notes</summary><p>These short explanations are AI-written commentary. Each highlights one point in the chapter. The verse link opens the whole chapter so you can check the reading. Some passages have several interpretations.</p><p>The biblical text comes from the <a target="_blank" rel="noopener" href="https://ebible.org/engwebp/">World English Bible Updated</a>. Pictures, titles, quizzes and explanations are reading aids. Choose Scripture only under Aa to hide them on the page.</p></details>'+
+ (notes?'<details class="studyDetail"><summary>Translation notes · '+s.ref+'</summary>'+notes+'</details>':'')+
+ (gloss?'<details class="studyDetail"><summary>Words to know</summary>'+gloss+'</details>':'')+
+ btn('Return to reading','modal.close()','primary')+btn('New to the Bible?','guide()','text'))
+}
+function focusText(){
+ data.only=!data.only
+ if(guided){
+  const el=$('.right .prose'),y=el.getBoundingClientRect().top
+  let start=Array.from(el.querySelectorAll('[data-verse]')).find(e=>e.getBoundingClientRect().bottom>y)
+  if(el.scrollTop>10&&start)jumpVerse=Number(start.dataset.verse)
+  data.position=null
+ }
+ save();read(data.at,0)
+}
 function turn(d){
  if(anim){anim.motion?.finish();anim=null}
  let i=data.at,n=part+d
@@ -399,7 +436,7 @@ function primaryImage(images){
 }
 let moduleTask
 async function mountScene(){
- let leaf=$('.right .leaf');if(!leaf)return
+ let leaf=$('.right .leaf');if(!leaf||data.only){window.world?.pause();return}
  let images=JSON.parse(leaf.dataset.images),primary=primaryImage(images)
  let host=wide()?$('.left .engraving'):leaf.querySelector('.mini')
  if(!host)return;window.world?.pause()
